@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سبورة | الإدارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<header><h1>سبورة</h1><div class="row" id="who"></div></header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+function stats(){return`<div class="grid" style="margin-bottom:14px">${[['الطلاب',by('student').length],['المدرسون',by('teacher').length],['الاشتراكات',D.subs.length]].map(([n,v])=>`<div class="card"><div class="num">${v}</div>${n}</div>`).join('')}</div>
+<div class="card"><h2>المشتركون مع كل مدرس</h2><div class="scroll"><table><tr><th>المدرس</th><th>المادة</th><th>الطلاب</th><th>التقييم</th></tr>${by('teacher').map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.subject)}</td><td>${count(t.id)}</td><td>${rtxt(t.id)}</td></tr>`).join('')}</table></div></div>`}
+
+
+function people(role){const T=role==='teacher';return`<div class="card"><h2>${T?'إضافة مدرس':'إضافة طالب'}</h2><div class="form"><input id="nName" placeholder="الاسم" maxlength="80"><input id="nEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="off"><input id="nPass" placeholder="كلمة المرور (8 أحرف)" autocomplete="off">${T?'<input id="nSub" placeholder="المادة">':''}<button class="p" data-a="add" data-v="${role}">إضافة</button></div></div>
+<div class="card"><h2>${T?'المدرسون':'الطلاب'}</h2><div class="scroll"><table><tr><th>الاسم</th><th>البريد</th><th>كلمة المرور</th><th></th></tr>${by(role).map(x=>`<tr><td>${esc(x.name)}</td><td dir="ltr">${esc(x.email)}</td><td>${shown.reset===x.id?`<input id="rp" placeholder="كلمة المرور الجديدة" style="width:170px"> <button class="p" data-a="saveReset" data-id="${x.id}">حفظ</button>`:`<button data-a="reset" data-id="${x.id}">تغيير</button>`}</td><td><button class="d" data-a="delUser" data-id="${x.id}">${shown.del===x.id?'تأكيد الحذف':'حذف'}</button></td></tr>`).join('')}</table></div></div>`}
+start('admin',{home:'الصفحة العامة',stats:'الإحصائيات',teachers:'المدرسون',students:'الطلاب'},
+{home,stats,teachers:()=>people('teacher'),students:()=>people('student')},{
+add:async({v})=>{const name=$('nName').value.trim(),email=$('nEmail').value.trim(),password=$('nPass').value;
+  if(!name||!email||password.length<8){toast('اكتب الاسم والبريد وكلمة مرور من 8 أحرف');return false}
+  await admin({action:'create',role:v,name,email,password,subject:$('nSub')?.value.trim()||''});toast('تمت الإضافة')},
+reset:({id},u,render)=>{shown={reset:id};render();return false},
+saveReset:async({id})=>{const password=$('rp').value;if(password.length<8){toast('8 أحرف على الأقل');return false}
+  await admin({action:'reset',id,password});shown={};toast('تم تغيير كلمة المرور')},
+delUser:async({id},u,render)=>{if(shown.del!==id){shown={del:id};render();return false}
+  await admin({action:'delete',id});shown={}}
+});
+</script>
+</body>
+</html>

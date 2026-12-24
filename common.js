@@ -16,7 +16,7 @@ const av = u => u.photo ? `<img class="av" src="${esc(u.photo)}" alt="">` : `<sp
 async function ok(q){const {data,error}=await q;if(error)throw error;return data}
 async function admin(body){
   const {data,error}=await sb.functions.invoke('admin-users',{body});
-  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}throw new Error(m)}
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m;if(j.debug&&j.debug.reason)m+=' ('+j.debug.reason+')'}catch(e){}throw new Error(m)}
   return data}
 
 async function load(){
@@ -77,8 +77,10 @@ async function start(role,tabs,views,actions,after){
   let busy=false;
   document.addEventListener('click',async e=>{
     const b=e.target.closest('[data-a]');if(!b||!all[b.dataset.a]||busy)return;
-    busy=true;
+    const label=b.textContent;busy=true;b.disabled=true;
+    const guard=setTimeout(()=>{busy=false;toast('السيرفر مش بيرد — جرّب تاني',7000)},25000);
     try{if(await all[b.dataset.a](b.dataset,user(me),render)!==false)await refresh()}
-    catch(err){toast('لم تتم العملية: '+err.message)}
-    busy=false});
+    catch(err){toast('لم تتم العملية: '+((err&&err.message)||err),7000)}
+    finally{clearTimeout(guard);busy=false;if(b.isConnected){b.disabled=false;b.textContent=label}}
+  });
   render()}

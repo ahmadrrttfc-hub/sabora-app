@@ -24,8 +24,9 @@ function people(role){const T=role==='teacher';return`<div class="card"><h2>${T?
 start('admin',{home:'الصفحة العامة',stats:'الإحصائيات',teachers:'المدرسون',students:'الطلاب'},
 {home,stats,teachers:()=>people('teacher'),students:()=>people('student')},{
 add:async({v})=>{const name=$('nName').value.trim(),email=$('nEmail').value.trim(),password=$('nPass').value;
-  if(!name||!email||password.length<8){toast('اكتب الاسم والبريد وكلمة مرور من 8 أحرف');return false}
-  await admin({action:'create',role:v,name,email,password,subject:$('nSub')?.value.trim()||''});toast('تمت الإضافة')},
+  if(!name||!email||password.length<8){toast('اكتب الاسم والبريد وكلمة مرور من 8 أحرف',6000);return false}
+  await admin({action:'create',role:v,name,email,password,subject:$('nSub')?.value.trim()||''});
+  toast((v==='teacher'?'تمت إضافة المدرس: ':'تمت إضافة الطالب: ')+name,6000)},
 reset:({id},u,render)=>{shown={reset:id};render();return false},
 saveReset:async({id})=>{const password=$('rp').value;if(password.length<8){toast('8 أحرف على الأقل');return false}
   await admin({action:'reset',id,password});shown={};toast('تم تغيير كلمة المرور')},

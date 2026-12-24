@@ -272,3 +272,9 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
   table td.acts .btn,table td.acts button{flex:1 1 0;min-width:0;min-height:42px;justify-content:center}
   table td:empty{display:none}
 }
+
+/* ===== لوجو «حصة» في الهيدر ===== */
+h1.brand{gap:0}
+h1.brand::before{display:none}
+.brand-logo{height:30px;width:auto;display:block}
+@media (max-width:700px){.brand-logo{height:28px}}

@@ -114,36 +114,16 @@ const VideoSources = (() => {
       if (urls[v.path]) el.src = urls[v.path];
     }
     markVerticalFiles();
-    detectVertical();
   }
 
   /* ===== الفيديو الطولي (عمودي) =====
-     بنعرف الطولي من تلات حاجات: لينك shorts وقت الإضافة، أو أبعاد الملف المرفوع،
-     أو صورة الغلاف الطولية بتاعة يوتيوب (oardefault) لو الفيديو Short. */
-  const probeCache = {};
-  function probeYt(ytId) {
-    if (ytId in probeCache) return probeCache[ytId];
-    probeCache[ytId] = new Promise(res => {
-      const img = new Image();
-      img.onload = () => res(img.naturalHeight > img.naturalWidth);
-      img.onerror = () => res(false);
-      img.src = 'https://i.ytimg.com/vi/' + ytId + '/oardefault.jpg';
-    });
-    return probeCache[ytId];
-  }
+     الطولي بيتحدد من تلات حاجات: لينك shorts وقت الإضافة، أو أبعاد الملف المرفوع،
+     أو اختيار المدرس نفسه (زرار «تحويل لعمودي» في فيديوهاتي). */
   function markVerticalFiles() {
     for (const el of document.querySelectorAll('video[data-v]')) {
       const box = el.closest('.vbox'); if (!box || box.classList.contains('vert')) continue;
       const check = () => { if (el.videoHeight && el.videoHeight > el.videoWidth) box.classList.add('vert') };
       if (el.readyState >= 1) check(); else el.addEventListener('loadedmetadata', check, { once: true });
-    }
-  }
-  function detectVertical() {
-    for (const box of document.querySelectorAll('.vbox.ytv')) {
-      if (box.classList.contains('vert')) continue;
-      const v = D.videos.find(x => x.id === box.dataset.vb); if (!v || v.vertical) continue;
-      const m = String(v.url || '').match(/\/embed\/([-\w]{6,})/); if (!m) continue;
-      probeYt(m[1]).then(isV => { if (isV) box.classList.add('vert') });
     }
   }
 

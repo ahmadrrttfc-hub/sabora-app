@@ -284,7 +284,13 @@ h1.brand::before{display:none}
 .fsbtn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);
   color:var(--ink-2);font-weight:700;font-size:var(--fs-sm);min-height:36px;padding:6px 12px;border-radius:var(--r-pill)}
 .fsbtn:hover{border-color:var(--brand);color:var(--brand)}
-.vbox:fullscreen{max-width:none;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;background:#000;margin:0}
-.vbox:fullscreen video,.vbox:fullscreen iframe{width:100%;height:100%;position:absolute;inset:0}
-.vbox:-webkit-full-screen{max-width:none;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;background:#000;margin:0}
-.vbox:-webkit-full-screen video,.vbox:-webkit-full-screen iframe{width:100%;height:100%}
+.vbox:fullscreen,.vbox:-webkit-full-screen{max-width:none;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;margin:0;
+  background:#000;display:flex;align-items:center;justify-content:center}
+/* الفيديو العريض: الإطار بياخد عرض الشاشة كامل وارتفاعه 16:9 والأزرار بترجع لحجمها الطبيعي */
+.vbox:fullscreen video,.vbox:fullscreen iframe,
+.vbox:-webkit-full-screen video,.vbox:-webkit-full-screen iframe{
+  position:static;width:100%;height:auto;aspect-ratio:16/9;max-width:100vw;max-height:100vh;border:0}
+/* الفيديو الطولي: بيملا الشاشة بالطول */
+.vbox.vert:fullscreen video,.vbox.vert:fullscreen iframe,
+.vbox.vert:-webkit-full-screen video,.vbox.vert:-webkit-full-screen iframe{
+  width:100%;height:100%;aspect-ratio:auto;max-height:100vh}

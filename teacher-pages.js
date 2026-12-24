@@ -11,6 +11,8 @@ function videoUpload(){return `<div class="card"><h2>رفع فيديو</h2>
 <div class="field wide"><label for="vTitle">عنوان الدرس</label><input id="vTitle" placeholder="مثال: الدرس الأول - الجبر"></div>
 <div class="field wide"><label for="vFile">ملف الفيديو</label><input id="vFile" type="file" accept="video/*"><span class="hint">الحد الأقصى ٥٠ ميجا للملف.</span></div>
 <div class="field"><label for="vGrade">الصف الدراسي</label><select id="vGrade"><option value="">اختر الصف</option>${gradeOpts('')}</select><span class="hint">الفيديو هيظهر لطلاب الصف ده بس.</span></div>
+<div class="field wide"><label class="chk"><input id="vVert" type="checkbox"> <span>الفيديو طولي (Short / عمودي)</span></label><span class="hint">سيبها فاضية لو الفيديو عريض عادي.</span></div>
+<div class="field wide"><label class="chk"><input id="lVert" type="checkbox"> <span>الفيديو طولي (Short / عمودي)</span></label><span class="hint">بيتظبط لوحده مع لينكات shorts — علّمها لو اللينك youtu.be لفيديو طولي.</span></div>
 <p class="err wide" id="lErr" role="alert"></p>
 <div class="row wide"><button type="button" class="p" data-a="upload">رفع الفيديو</button><a class="back" href="teacher-videos.html">إلغاء</a></div>
 </form></div>`}
@@ -21,6 +23,7 @@ function videoLink(){return `<div class="card"><h2>إضافة فيديو بلي�
 <div class="field wide"><label for="lTitle">عنوان الدرس</label><input id="lTitle" placeholder="مثال: مراجعة ليلة الامتحان"></div>
 <div class="field"><label for="lGrade">الصف الدراسي</label><select id="lGrade"><option value="">اختر الصف</option>${gradeOpts('')}</select><span class="hint">الفيديو هيظهر لطلاب الصف ده بس.</span></div>
 <div class="field wide"><label for="lUrl">لينك الفيديو</label><input id="lUrl" dir="ltr" placeholder="https://youtu.be/... أو https://youtube.com/shorts/... أو https://drive.google.com/file/d/..."><span class="hint">الصيغ المقبولة — يوتيوب: <bdi dir="ltr">youtu.be/ID</bdi> · <bdi dir="ltr">youtube.com/watch?v=ID</bdi> · <bdi dir="ltr">youtube.com/shorts/ID</bdi> — درايف: <bdi dir="ltr">drive.google.com/file/d/ID/view</bdi> · <bdi dir="ltr">drive.google.com/open?id=ID</bdi>. ملف الدرايف لازم يكون «أي حد عنده اللينك».</span></div>
+<div class="field wide"><label class="chk"><input id="lVert" type="checkbox"> <span>الفيديو طولي (Short / عمودي)</span></label><span class="hint">بيتظبط لوحده مع لينكات shorts — علّمها لو اللينك youtu.be لفيديو طولي.</span></div>
 <p class="err wide" id="lErr" role="alert"></p>
 <div class="row wide"><button type="button" class="p" data-a="addLink">إضافة اللينك</button><a class="back" href="teacher-videos.html">إلغاء</a></div>
 </form></div>`}
@@ -47,7 +50,8 @@ upload:async()=>{const f=$('vFile').files[0],title=$('vTitle').value.trim(),grad
   toast('جارٍ الرفع…', 180000);
   const path=`${me}/${crypto.randomUUID()}.${(f.name.split('.').pop()||'mp4').replace(/[^a-z0-9]/gi,'')}`;
   await ok(sb.storage.from('videos').upload(path,f,{contentType:f.type}));
-  try{await ok(sb.from('videos').insert({teacher_id:me,title,path,source:'file',grade}))}
+  const vertical=!!($('vVert')&&$('vVert').checked);
+  try{await ok(sb.from('videos').insert({teacher_id:me,title,path,source:'file',grade,vertical}))}
   catch(e){await sb.storage.from('videos').remove([path]);throw e}
   location.href='teacher-videos.html?ok=upload';return false},
 addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
@@ -56,10 +60,12 @@ addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
   if(!grade){if(box)box.textContent='اختار الصف الدراسي';return false}
   const p=VideoSources.parse(raw);
   if(!p){if(box)box.textContent='اللينك مش صالح. الصيغ المقبولة: '+VideoSources.formats();return false}
-  try{await ok(sb.from('videos').insert({teacher_id:me,title,source:p.source,url:p.url,path:null,vertical:!!p.vertical,grade}));
+  const vertical=!!p.vertical||!!($('lVert')&&$('lVert').checked);
+  try{await ok(sb.from('videos').insert({teacher_id:me,title,source:p.source,url:p.url,path:null,vertical,grade}));
     location.href='teacher-videos.html?ok=link';return false}
   catch(e){if(box)box.textContent=e.message||'حصل خطأ';return false}},
 setGrade:async({id,v})=>{await ok(sb.from('videos').update({grade:v}).eq('id',id))},
+setVert:async({id,v})=>{await ok(sb.from('videos').update({vertical:v==='1'}).eq('id',id))},
 vis:({id},u,render)=>{shown.vis=shown.vis===id?null:id;render();return false},
 toggleVis:async({id,s})=>{const hid=D.hidden.some(h=>h.v===id&&h.s===s);
   if(hid)await ok(sb.from('video_hidden').delete().match({video_id:id,student_id:s}));

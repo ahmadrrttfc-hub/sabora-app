@@ -305,9 +305,18 @@ h1.brand::before{display:none}
 .vbox.show .ctrls,.vbox.paused .ctrls{opacity:1}
 .ctrls>*{pointer-events:auto}
 .vbox:not(.show):not(.paused) .ctrls>*{pointer-events:none}
-.cbar{position:relative;flex:1;height:22px;display:flex;align-items:center;cursor:pointer;min-width:60px}
-.cbar::before{content:"";position:absolute;inset-inline:0;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
-.cfill{position:absolute;inset-inline-start:0;height:4px;border-radius:2px;background:#54c79f;width:0}
+.cbar{position:relative;flex:1;height:44px;display:flex;align-items:center;cursor:pointer;min-width:60px;touch-action:none}
+.cbar::before{content:"";position:absolute;inset-inline:0;height:8px;border-radius:4px;background:rgba(255,255,255,.32)}
+.cfill{position:absolute;inset-inline-start:0;height:8px;border-radius:4px;background:#54c79f;width:0}
+.cthumb{position:absolute;left:0;width:16px;height:16px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.55);transform:translateX(-50%);pointer-events:none}
+.vbox button.cskip{position:absolute;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;
+  flex-direction:column;gap:1px;font-size:10px;font-weight:800;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .18s}
+.vbox button.cback{left:calc(50% - 64px)}
+.vbox button.cfwd{left:calc(50% + 64px)}
+.vbox button.cback svg{transform:scaleX(-1)}
+.vbox.show button.cskip,.vbox.paused button.cskip{opacity:1;pointer-events:auto}
+.vbox button.cskip:hover:not(:disabled){background:rgba(0,0,0,.65)}
 .ctime{color:#fff;font-size:12px;font-weight:700;direction:ltr;flex:none;font-variant-numeric:tabular-nums}
 /* وضع ملء الشاشة: المشغل ياخد الشاشة كلها والفيديو بيتوسّط جواها بمقاسه */
 .vbox:fullscreen,.vbox:-webkit-full-screen{max-width:none;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;margin:0;

@@ -32,16 +32,19 @@ const VideoSources = (() => {
     pause: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>',
     vol: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M15.5 8.8a4.6 4.6 0 010 6.4M18.2 6.4a8.2 8.2 0 010 11.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     mute: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
-    fs: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    fs: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    skip: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 6a6.5 6.5 0 1 1-6.2 4.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M12 2.2 8.2 6 12 9.8z" fill="currentColor"/></svg>'
   };
   const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0') };
 
   const ytPlayer = (v, ytId) => `<div class="vbox ytv${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}">
       <div class="stage"><div class="ytm" data-yt="${ytId}"></div></div>
       <div class="skel" aria-hidden="true"></div>
+      <button class="cbtn cskip cback" data-cb="-10" type="button" aria-label="ترجيع 10 ثواني">${I.skip}<span>10</span></button>
       <button class="cbtn cplay" data-cp type="button" aria-label="تشغيل">${I.play}</button>
+      <button class="cbtn cskip cfwd" data-cb="10" type="button" aria-label="تقديم 10 ثواني">${I.skip}<span>10</span></button>
       <div class="ctrls">
-        <div class="cbar" data-cbar role="slider" aria-label="شريط التقدم"><div class="cfill" data-cfill></div></div>
+        <div class="cbar" data-cbar role="slider" aria-label="شريط التقدم"><div class="cfill" data-cfill></div><div class="cthumb" data-cthumb></div></div>
         <span class="ctime" data-ctime>0:00 / 0:00</span>
         <button class="cbtn" data-cv type="button" aria-label="الصوت">${I.vol}</button>
         <button class="cbtn" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
@@ -67,13 +70,15 @@ const VideoSources = (() => {
     box._hide = setTimeout(() => {
       let st = -1; try { st = box._yt.getPlayerState() } catch (e) {}
       if (st === 1) box.classList.remove('show');
-    }, 2000);
+    }, 4000);
   }
   function paint(box) {
     const p = box._yt; if (!p) return;
     let st = -1, d = 0, t = 0;
     try { st = p.getPlayerState(); d = p.getDuration() || 0; t = p.getCurrentTime() || 0 } catch (e) { return }
-    const fill = box.querySelector('[data-cfill]'); if (fill) fill.style.width = (d ? (t / d * 100) : 0) + '%';
+    const pct = d ? (t / d * 100) : 0;
+    const fill = box.querySelector('[data-cfill]'); if (fill) fill.style.width = pct + '%';
+    const th = box.querySelector('[data-cthumb]'); if (th) th.style.left = pct + '%';
     const lab = box.querySelector('[data-ctime]'); if (lab) lab.textContent = fmtT(t) + ' / ' + fmtT(d);
     const btn = box.querySelector('[data-cp]'); if (btn) btn.innerHTML = st === 1 ? I.pause : I.play;
     const vol = box.querySelector('[data-cv]'); if (vol) { try { vol.innerHTML = p.isMuted() ? I.mute : I.vol } catch (e) {} }
@@ -91,8 +96,38 @@ const VideoSources = (() => {
     if (box._wired) return; box._wired = 1;
     box.addEventListener('pointermove', () => poke(box));
     box.addEventListener('touchstart', () => poke(box), { passive: true });
+    let drag = false;
+    const preview = clientX => {
+      const bar = box.querySelector('[data-cbar]'); if (!bar) return 0;
+      const r = bar.getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      let d = 0; try { d = box._yt.getDuration() || 0 } catch (e) {}
+      const fill = box.querySelector('[data-cfill]'); if (fill) fill.style.width = (f * 100) + '%';
+      const th = box.querySelector('[data-cthumb]'); if (th) th.style.left = (f * 100) + '%';
+      const lab = box.querySelector('[data-ctime]'); if (lab) lab.textContent = fmtT(f * d) + ' / ' + fmtT(d);
+      return f;
+    };
+    box.addEventListener('pointerdown', e => {
+      const bar = e.target.closest('[data-cbar]'); if (!bar) return;
+      drag = true; try { bar.setPointerCapture(e.pointerId) } catch (x) {}
+      preview(e.clientX); poke(box); e.preventDefault();
+    });
+    box.addEventListener('pointermove', e => { if (drag) { preview(e.clientX); e.preventDefault() } });
+    box.addEventListener('pointerup', e => {
+      if (!drag) return; drag = false;
+      const f = preview(e.clientX);
+      try { box._yt.seekTo(f * (box._yt.getDuration() || 0), true) } catch (x) {}
+      paint(box); poke(box);
+    });
+    box.addEventListener('pointercancel', () => { drag = false });
     box.addEventListener('click', e => {
-      const cp = e.target.closest('[data-cp]'), cv = e.target.closest('[data-cv]'), cf = e.target.closest('[data-cf]'), bar = e.target.closest('[data-cbar]');
+      const cp = e.target.closest('[data-cp]'), cv = e.target.closest('[data-cv]'), cf = e.target.closest('[data-cf]'), cb = e.target.closest('[data-cb]'), bar = e.target.closest('[data-cbar]');
+      if (cb) {
+        e.preventDefault();
+        const d = +cb.dataset.cb;
+        try { box._yt.seekTo(Math.max(0, (box._yt.getCurrentTime() || 0) + d), true) } catch (x) {}
+        paint(box); poke(box); return;
+      }
       if (cp) { e.preventDefault(); try { box._yt.getPlayerState() === 1 ? box._yt.pauseVideo() : box._yt.playVideo() } catch (x) {} poke(box); return }
       if (cv) { e.preventDefault(); try { box._yt.isMuted() ? box._yt.unMute() : box._yt.mute() } catch (x) {} paint(box); poke(box); return }
       if (cf) { e.preventDefault(); full(box); return }
@@ -131,9 +166,16 @@ const VideoSources = (() => {
     });
   }
 
+  let tapBound = 0;
   function initPlayers() {
     const mounts = [].slice.call(document.querySelectorAll('.ytm[data-yt]'));
     if (!mounts.length) return;
+    if (!tapBound) {
+      tapBound = 1;
+      document.addEventListener('pointerdown', () => {
+        [].slice.call(document.querySelectorAll('.vbox.ytv')).forEach(b => { if (b._yt) poke(b) });
+      }, true);
+    }
     loadApi().then(() => {
       mounts.forEach(el => {
         if (el.dataset.init) return; el.dataset.init = '1';

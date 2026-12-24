@@ -66,13 +66,37 @@ async function loadVideos(){
     if(!urls[v.path]){const {data}=await sb.storage.from('videos').createSignedUrl(v.path,7200);if(data)urls[v.path]=data.signedUrl}
     if(urls[v.path])el.src=urls[v.path]}}
 
-/* لينك درايف أو يوتيوب → رابط embed نضيف */
+/* لينك درايف أو يوتيوب → رابط embed نضيف (بيتقبل كل صيغ اللينك الشايعة) */
+const ytEmbed=id=>({src:'youtube',url:'https://www.youtube.com/embed/'+id});
+const drvEmbed=id=>({src:'drive',url:'https://drive.google.com/file/d/'+id+'/preview'});
+const VID_FORMATS='يوتيوب: youtu.be/ID أو youtube.com/watch?v=ID أو youtube.com/shorts/ID — جوجل درايف: drive.google.com/file/d/ID/view أو drive.google.com/open?id=ID';
 function parseVideo(raw){
-  const u=String(raw||'').trim();let m;
-  if((m=u.match(/drive\.google\.com\/file\/d\/([-\w]{10,})/))||(m=u.match(/drive\.google\.com\/open\?id=([-\w]{10,})/))||(m=u.match(/drive\.google\.com\/uc\?[^\s]*id=([-\w]{10,})/)))
-    return {src:'drive',url:'https://drive.google.com/file/d/'+m[1]+'/preview'};
-  if((m=u.match(/(?:youtube\.com\/watch\?[^\s]*v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([-\w]{6,})/)))
-    return {src:'youtube',url:'https://www.youtube.com/embed/'+m[1]};
+  let u=String(raw||'')
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00a0]/g,'')
+    .trim();
+  const found=u.match(/https?:\/\/[^\s"'<>]+/i);
+  u=found?found[0]:u.replace(/\s+/g,'');
+  if(!u) return null;
+  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u='https://'+u.replace(/^\/+/, '');
+  let host,path,search;
+  try{const p=new URL(u);host=p.hostname.toLowerCase().replace(/^(?:www\.|m\.|music\.)/,'');path=p.pathname;search=p.search}
+  catch(e){return null}
+  const okYt=id=>/^[-\w]{6,}$/.test(id||'');
+  const okDr=id=>/^[-\w]{10,}$/.test(id||'');
+  if(host==='youtu.be'||host==='youtu.be.'){const id=(path.split('/')[1]||'');if(okYt(id))return ytEmbed(id)}
+  if(host==='youtube.com'||host==='youtube-nocookie.com'||/\.youtube\.com$/.test(host)||/\.youtube-nocookie\.com$/.test(host)){
+    let id=null;
+    if(/^\/watch\/?$/.test(path)) id=new URLSearchParams(search).get('v');
+    else{const m=path.match(/^\/(?:shorts|embed|live|v|e)\/([-\w]{6,})/);if(m)id=m[1]}
+    if(!id){const v=new URLSearchParams(search).get('v');if(okYt(v))id=v}
+    if(okYt(id))return ytEmbed(id);
+  }
+  if(host==='drive.google.com'||/\.google\.com$/.test(host)&&/^drive\./.test(host)){
+    let m=path.match(/^\/(?:file\/)?d\/([-\w]{10,})/);
+    if(m&&okDr(m[1]))return drvEmbed(m[1]);
+    const id=new URLSearchParams(search).get('id');
+    if(okDr(id))return drvEmbed(id);
+  }
   return null;
 }
 const player=v=>v.src==='file'

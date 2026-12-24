@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سبورة | المدرس</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261224-5" rel="stylesheet">
+<link href="style.css?v=20261224-6" rel="stylesheet">
 </head>
 <body>
 <header><h1>سبورة</h1><div class="row" id="who"></div></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261224-5"></script>
-<script src="common.js?v=20261224-5"></script>
+<script src="config.js?v=20261224-6"></script>
+<script src="common.js?v=20261224-6"></script>
 <script>
 let boardData=null,history_=[];
 function tDash(u){const s=subsOf(u.id);return`<div class="card"><div class="num">${s.length}</div>طالب مشترك معك · ${rtxt(u.id)}<p class="mute">${s.map(x=>esc(x.name)).join('، ')}</p></div>
 <div class="card"><h2>البث المباشر</h2>${D.live[u.id]?`${liveLink(u.id)}<p class="mute">افتح الرابط وابدأ الغرفة. لمشاركة السبورة اختر «مشاركة الشاشة» داخل البث ثم تبويب المنصة.</p><button class="d" data-a="live">إنهاء البث</button>`:'<p class="mute">يظهر رابط البث لطلابك المشتركين.</p><button class="p" data-a="live">بدء بث مباشر</button>'}</div>`}
 function tVideos(u){return`<div class="card"><h2>رفع فيديو</h2><form class="stack two" onsubmit="return false"><div class="field wide"><label for="vTitle">عنوان الدرس</label><input id="vTitle" placeholder="مثال: الدرس الأول - الجبر"></div><div class="field wide"><label for="vFile">ملف الفيديو</label><input id="vFile" type="file" accept="video/*"><span class="hint">الحد الأقصى ٥٠ ميجا للملف.</span></div><button type="button" class="p btn-block wide" data-a="upload">رفع الفيديو</button></form></div>
-<div class="card"><h2>إضافة فيديو بلينك</h2><form class="stack two" onsubmit="return false"><div class="field wide"><label for="lTitle">عنوان الدرس</label><input id="lTitle" placeholder="مثال: مراجعة ليلة الامتحان"></div><div class="field wide"><label for="lUrl">لينك الفيديو</label><input id="lUrl" dir="ltr" placeholder="https://drive.google.com/... أو https://youtu.be/..."><span class="hint">بيشتغل مع جوجل درايف (لازم الملف يكون «أي حد عنده اللينك») ومع يوتيوب (فيديو غير مدرج أحسن).</span></div><p class="err wide" id="lErr" role="alert"></p><button type="button" class="p btn-block wide" data-a="addLink">إضافة اللينك</button></form></div>
+<div class="card"><h2>إضافة فيديو بلينك</h2><form class="stack two" onsubmit="return false"><div class="field wide"><label for="lTitle">عنوان الدرس</label><input id="lTitle" placeholder="مثال: مراجعة ليلة الامتحان"></div><div class="field wide"><label for="lUrl">لينك الفيديو</label><input id="lUrl" dir="ltr" placeholder="https://youtu.be/... أو https://youtube.com/shorts/... أو https://drive.google.com/file/d/..."><span class="hint">الصيغ المقبولة — يوتيوب: <bdi dir="ltr">youtu.be/ID</bdi> · <bdi dir="ltr">youtube.com/watch?v=ID</bdi> · <bdi dir="ltr">youtube.com/shorts/ID</bdi> — درايف: <bdi dir="ltr">drive.google.com/file/d/ID/view</bdi> · <bdi dir="ltr">drive.google.com/open?id=ID</bdi>. ملف الدرايف لازم يكون «أي حد عنده اللينك».</span></div><p class="err wide" id="lErr" role="alert"></p><button type="button" class="p btn-block wide" data-a="addLink">إضافة اللينك</button></form></div>
 ${vids(u.id,{del:true})}`}
 function board(){return`<div class="card"><div class="row" style="margin-bottom:8px"><select id="tool" style="width:auto"><option value="pen">قلم</option><option value="erase">ممحاة</option><option value="text">كتابة نص</option></select><input id="color" type="color" value="#0f3d91" style="width:52px;height:40px" aria-label="اللون"><input id="size" type="range" min="2" max="24" value="4" style="width:110px" aria-label="السمك"><input id="txt" placeholder="النص ثم اضغط على السبورة" style="width:200px"><button data-a="img">إضافة صورة</button><input id="imgFile" type="file" accept="image/*" hidden><button data-a="undo">تراجع</button><button class="d" data-a="clear">مسح الكل</button><button data-a="full">تكبير</button></div><div id="wrap" style="background:var(--card)"><canvas id="cv" width="1280" height="720"></canvas></div></div>`}
 
@@ -52,7 +52,7 @@ addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
   const title=$('lTitle').value.trim(),raw=$('lUrl').value.trim();
   if(!title){if(box)box.textContent='اكتب عنوان الدرس';return false}
   const p=parseVideo(raw);
-  if(!p){if(box)box.textContent='اللينك مش مفهوم — حط لينك جوجل درايف أو يوتيوب';return false}
+  if(!p){if(box)box.textContent='اللينك مش صالح. الصيغ المقبولة: '+VID_FORMATS;return false}
   try{await ok(sb.from('videos').insert({teacher_id:me,title,source:p.src,url:p.url,path:null}));
     toast('تمت إضافة الفيديو',6000);return true}
   catch(e){if(box)box.textContent=e.message||'حصل خطأ';return false}},

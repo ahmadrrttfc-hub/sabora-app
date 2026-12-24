@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سبورة | الطالب</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261224-7" rel="stylesheet">
+<link href="style.css?v=20261224-8" rel="stylesheet">
 </head>
 <body>
 <header><h1>سبورة</h1><div class="row" id="who"></div></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261224-7"></script>
-<script src="common.js?v=20261224-7"></script>
+<script src="config.js?v=20261224-8"></script>
+<script src="common.js?v=20261224-8"></script>
 <script>
 function stars(t,mine){const v=mine??Math.round(rate(t).avg);return[1,2,3,4,5].map(i=>`<button class="star ${i<=v?'on':''}" ${mine===undefined?'disabled':`data-a="rate" data-id="${t}" data-v="${i}"`} aria-label="${i} نجوم">★</button>`).join('')}
 function teacherCard(t,u,top){const sub=D.subs.some(x=>x.s===u.id&&x.t===t.id),mine=D.ratings.find(x=>x.s===u.id&&x.t===t.id);return`<div class="card ${top?'top':''}">${top?'<div class="mute">🏆 الأعلى تقييماً</div>':''}<div class="row">${av(t)}<div><h3>${esc(t.name)}</h3><span class="mute">${esc(t.subject)} · ${count(t.id)} طالب</span></div></div><div class="mute">${rtxt(t.id)}</div><div dir="ltr" style="text-align:right">${stars(t.id,mine?mine.v:0)}</div><div class="row"><button class="${sub?'':'p'}" data-a="sub" data-id="${t.id}">${sub?'إلغاء الاشتراك':'اشترك'}</button>${sub?`<button data-a="open" data-id="${t.id}">الدروس</button>`:''}</div>${sub?liveLink(t.id):''}</div>`}

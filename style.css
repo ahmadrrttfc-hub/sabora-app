@@ -96,8 +96,28 @@ nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--sp-5);
 nav button{background:transparent;border:0;color:var(--ink-2);font-weight:700;
   padding:8px 16px;border-radius:var(--r-pill);min-height:38px;font-size:var(--fs-sm)}
 nav button:hover:not(.on){background:rgba(13,107,82,.07);color:var(--brand)}
-nav button.on{background:var(--surface);color:var(--brand);font-weight:800;box-shadow:var(--shadow-sm);
+nav button.on,nav a.on{background:var(--surface);color:var(--brand);font-weight:800;box-shadow:var(--shadow-sm);
   border:1px solid var(--line-strong)}
+/* التبويبات بقت لينكات لصفحات مستقلة */
+nav a{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;
+  color:var(--ink-2);font-weight:700;padding:8px 16px;border-radius:var(--r-pill);min-height:38px;
+  font-size:var(--fs-sm);text-decoration:none;white-space:nowrap}
+nav a:hover:not(.on){background:rgba(13,107,82,.07);color:var(--brand)}
+
+/* ===== صفحة القايمة: عنوان + رجوع ===== */
+.pagebar{display:flex;align-items:center;gap:var(--sp-3);margin:0 0 var(--sp-4);flex-wrap:wrap}
+.pagebar h2{margin:0;font-size:var(--fs-xl);flex:1 1 auto;min-width:0}
+a.back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:var(--r-pill);
+  background:var(--surface);border:1px solid var(--line-strong);color:var(--ink-2);font-weight:700;
+  font-size:var(--fs-sm);text-decoration:none;box-shadow:var(--shadow-sm)}
+a.back:hover{background:var(--surface-2);color:var(--brand)}
+
+/* كارت ملخص بيفتح صفحة القايمة */
+a.sum{display:block;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s,transform .06s}
+a.sum:hover{border-color:var(--brand-ring);box-shadow:var(--shadow)}
+a.sum .num{color:var(--brand)}
+.sum-more{display:inline-flex;align-items:center;gap:6px;margin-top:var(--sp-2);color:var(--brand);
+  font-weight:800;font-size:var(--fs-sm)}
 
 /* ===== عناصر التحكم ===== */
 button,input,textarea,select{font:inherit;color:inherit;background:var(--surface);
@@ -219,7 +239,8 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
   .grid{grid-template-columns:1fr}
   .vgrid{grid-template-columns:1fr}
   nav{width:100%;justify-content:flex-start;gap:4px;flex-wrap:wrap;overflow:visible;border-radius:var(--r-lg)}
-  nav button{flex:0 1 auto;padding:8px 12px;font-size:var(--fs-sm);min-height:36px}
+  nav button,nav a{flex:0 1 auto;padding:8px 12px;font-size:var(--fs-sm);min-height:36px}
+  .pagebar h2{font-size:var(--fs-lg)}
   .num{font-size:var(--fs-xl)}
   .vbox,.vbox.vert{max-width:100%}
   #toast{bottom:var(--sp-4);font-size:var(--fs-sm)}

@@ -84,40 +84,63 @@ async function myRole(id){return (await ok(sb.from('profiles').select('role').eq
 async function goHome(id){location.href=PAGE[await myRole(id)]}
 async function logout(){await sb.auth.signOut();location.href='index.html'}
 
-async function start(role,tabs,views,actions,after){
-  try{
-    const {data:{session}}=await sb.auth.getSession();
-    if(!session)return location.replace('index.html');
-    me=session.user.id;
-    if(await myRole(me)!==role)return location.replace(PAGE[await myRole(me)]);
-    await load();
-  }catch(e){toast('تعذر الاتصال بالسيرفر: '+e.message);return}
-  const render=()=>{const u=user(me);
-    $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="out">خروج</button>`;
-    $('app').innerHTML=`<nav>${Object.entries(tabs).map(([k,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</nav>${views[tab](u)}`;
-    if(typeof VideoSources !== 'undefined')VideoSources.mount();after&&after(u,refresh)};
-  const refresh=async()=>{await load();render()};
-  /* أزرار لا تغير بيانات السيرفر ترجع false */
-  const all={
-    out:logout,
-    tab:async({v})=>{tab=v;shown={};try{await load()}catch(e){toast(e.message)}render();return false},
-    post:async()=>{const body=$('post').value.trim();if(!body){toast('اكتب نص المنشور');return false}await ok(sb.from('posts').insert({author_id:me,body}))},
-    delPost:async({id})=>{await ok(sb.from('posts').delete().eq('id',id))},
-    ...actions};
+/* ===== صفحات القوايم: كل قسم بقى صفحة لوحده، والتنقل بينها من الشريط ===== */
+const NAVS={
+  admin:[['admin.html','الصفحة العامة'],['admin-stats.html','الإحصائيات'],['admin-teachers.html','المدرسون'],['admin-students.html','الطلاب']],
+  teacher:[['teacher.html','الصفحة العامة'],['teacher-students.html','طلابي والبث'],['teacher-videos.html','فيديوهاتي'],['teacher-board.html','السبورة']],
+  student:[['student.html','الصفحة العامة'],['student-teachers.html','المدرسون'],['student-lessons.html','دروسي'],['student-profile.html','صفحتي']]
+};
+let curRole='',curPage='';
+function navHTML(page){const l=NAVS[curRole]||[];return `<nav>${l.map(([h,n])=>`<a href="${h}" class="${h===page?'on':''}">${n}</a>`).join('')}</nav>`}
+/* كارت ملخص بيفتح صفحة القايمة */
+const sumCard=(href,label,val,note)=>`<a class="card sum" href="${href}"><div class="num">${val}</div><div>${label}</div>${note?`<div class="mute">${note}</div>`:''}<span class="sum-more">افتح القايمة ←</span></a>`;
+
+function bindActions(all,render){
   let busy=false;
   document.addEventListener('click',async e=>{
     const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT'||!all[b.dataset.a]||busy)return;
     const label=b.textContent;busy=true;b.disabled=true;
     const guard=setTimeout(()=>{busy=false;toast('السيرفر مش بيرد — جرّب تاني',7000)},25000);
-    try{if(await all[b.dataset.a](b.dataset,user(me),render)!==false)await refresh()}
+    try{if(await all[b.dataset.a](b.dataset,user(me),render)!==false)await (render&&render.refresh?render.refresh():0)}
     catch(err){toast('لم تتم العملية: '+((err&&err.message)||err),7000)}
     finally{clearTimeout(guard);busy=false;if(b.isConnected){b.disabled=false;b.textContent=label}}
   });
   document.addEventListener('change',async e=>{
     const s=e.target.closest('select[data-a]');if(!s||busy)return;
     const fn=all[s.dataset.a];if(!fn)return;busy=true;
-    try{if(await fn({...s.dataset,v:s.value},user(me),render)!==false)await refresh()}
+    try{if(await fn({...s.dataset,v:s.value},user(me),render)!==false)await (render&&render.refresh?render.refresh():0)}
     catch(err){toast('لم تتم العملية: '+((err&&err.message)||err),7000)}
     finally{busy=false}
   });
-  render()}
+}
+
+/* mount: تحميل + تحقق من الصلاحية + شريط التنقل + عنوان الصفحة وزر الرجوع + المحتوى */
+async function mount(role,opts){
+  curRole=role;curPage=opts.page||'';
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session)return location.replace('index.html');
+    me=session.user.id;
+    const r=await myRole(me);
+    if(r!==role)return location.replace(PAGE[r]);
+    await load();
+  }catch(e){toast('تعذر الاتصال بالسيرفر: '+e.message);return}
+  const refresh=async()=>{await load();render()};
+  const render=()=>{const u=user(me);
+    $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="out">خروج</button>`;
+    const bar=opts.title?`<div class="pagebar"><a class="back" href="${PAGE[role]}">رجوع →</a><h2>${esc(opts.title)}</h2></div>`:'';
+    $('app').innerHTML=navHTML(curPage)+bar+opts.view(u);
+    if(typeof VideoSources!=='undefined')VideoSources.mount();
+    opts.after&&opts.after(u,refresh)};
+  render.refresh=refresh;
+  const all={out:logout,...(opts.actions||{})};
+  bindActions(all,render);
+  render();
+}
+
+/* نشر المنشورات — مشترك بين صفحات الإدارة والمدرس والطالب */
+const postActions={
+  post:async()=>{const body=$('post').value.trim();if(!body){toast('اكتب نص المنشور');return false}
+    await ok(sb.from('posts').insert({author_id:me,body}))},
+  delPost:async({id})=>{await ok(sb.from('posts').delete().eq('id',id))}
+};

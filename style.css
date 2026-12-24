@@ -319,3 +319,11 @@ h1.brand::before{display:none}
 .vbox:fullscreen>iframe.embed,.vbox:-webkit-full-screen>iframe.embed{position:static;width:100%;height:auto;aspect-ratio:16/9;max-height:100vh}
 .vbox.vert:fullscreen>iframe.embed,.vbox.vert:-webkit-full-screen>iframe.embed{width:100%;height:100%;aspect-ratio:auto}
   width:100%;height:100%;aspect-ratio:auto;max-height:100vh}
+
+/* فيديو درايف بنفس صندوق المشغل */
+.vbox.drv .stage{position:absolute;inset:0}
+.vbox.drv .stage video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
+.vbox button.cfs2{position:absolute;top:8px;left:8px;z-index:4;background:rgba(0,0,0,.55)}
+.vbox button.cfs2:hover:not(:disabled){background:rgba(0,0,0,.8)}
+.dhint{position:absolute;top:8px;right:8px;left:52px;z-index:4;background:rgba(0,0,0,.72);color:#fff;
+  font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;line-height:1.5}

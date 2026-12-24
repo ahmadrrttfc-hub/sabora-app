@@ -109,6 +109,28 @@ const VideoSources = (() => {
     el.innerHTML = `<iframe src="https://www.youtube.com/embed/${el.dataset.yt}?rel=0&playsinline=1" title="فيديو" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
     box.classList.add('ready');
   }
+  function initDrive() {
+    [].slice.call(document.querySelectorAll('.vbox.drv')).forEach(box => {
+      if (box._drw) return; box._drw = 1;
+      wire(box);
+      const vid = box.querySelector('video.dvid');
+      const fr = box.querySelector('iframe.embed');
+      const hint = box.querySelector('.dhint');
+      const fallback = () => {
+        if (box.dataset.fb) return; box.dataset.fb = '1';
+        if (vid) vid.remove();
+        if (fr) { fr.hidden = false; const v = D.videos.find(x => x.id === box.dataset.vb); fr.src = (v && v.url) || ''; }
+        if (hint) hint.hidden = false;
+        box.classList.add('ready');
+      };
+      if (!vid) { fallback(); return }
+      vid.addEventListener('loadedmetadata', () => { box.classList.add('ready'); if (fr) fr.remove() });
+      vid.addEventListener('error', fallback);
+      vid.src = vid.dataset.src;
+      setTimeout(() => { if (!box.classList.contains('ready')) fallback() }, 9000);
+    });
+  }
+
   function initPlayers() {
     const mounts = [].slice.call(document.querySelectorAll('.ytm[data-yt]'));
     if (!mounts.length) return;
@@ -182,7 +204,19 @@ const VideoSources = (() => {
         if (!ok(id)) return null;
         return { source: 'drive', url: 'https://drive.google.com/file/d/' + id + '/preview', vertical: false };
       },
-      render(v) { return frame(v, v.url, 'drv'); }
+      render(v) {
+        const id = (String(v.url || '').match(/\/d\/([-\w]{10,})/) || String(v.url || '').match(/[?&]id=([-\w]{10,})/) || [])[1] || '';
+        const direct = id ? 'https://drive.google.com/uc?export=download&id=' + id : '';
+        return `<div class="vbox drv" data-vb="${esc(v.id)}">
+      <div class="stage">
+        ${direct ? `<video class="dvid" controls playsinline preload="metadata" data-src="${esc(direct)}"></video>` : ''}
+        <iframe class="embed" title="فيديو درايف" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+      </div>
+      <div class="skel" aria-hidden="true"></div>
+      <button class="cbtn cfs2" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
+      <div class="dhint" hidden>لو الفيديو مش ظاهر: الملف في درايف لازم يكون مشارك بـ«أي حد عنده اللينك».</div>
+      </div>`;
+      }
     },
 
     /* ملف مرفوع على تخزين المنصة: بيتعرض بمشغل الفيديو العادي */
@@ -230,6 +264,7 @@ const VideoSources = (() => {
     }
     markVerticalFiles();
     initPlayers();
+    initDrive();
   }
 
   /* ===== الفيديو الطولي (عمودي) =====

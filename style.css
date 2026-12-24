@@ -226,7 +226,8 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
 /* ===== الفيديو ===== */
 .vbox{position:relative;width:100%;max-width:640px;margin:0 auto;background:#000;
   border-radius:var(--r);overflow:hidden;aspect-ratio:16/9}
-.vbox.vert{aspect-ratio:9/16;max-width:340px}
+.vbox.vert{aspect-ratio:9/16;max-width:340px;margin-inline:auto}
+@media (max-width:600px){.vbox.vert{max-width:100%}}
 .vbox video,.vbox iframe{position:absolute;inset:0;width:100%;height:100%;max-height:none;border:0;display:block;border-radius:0}
 .vgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4)}
 .embed{position:absolute;inset:0;width:100%;height:100%;border:0}

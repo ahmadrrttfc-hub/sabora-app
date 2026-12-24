@@ -170,15 +170,24 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
 .vbox .shield{position:absolute;inset:0;z-index:2;background:transparent}
 .vbox .shield.top{inset:0 0 auto 0;height:17%}
 .vbox .vctl{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,0));direction:ltr}
-.vbox .vbtn{background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:9px;width:34px;height:30px;font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:0 0 auto}
+.vbox .vbtn{position:relative;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:9px;width:34px;height:30px;font-size:0;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:0 0 auto}
+.vbox .vbtn[data-i="play"]::before{content:'';width:0;height:0;border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:3px}
+.vbox .vbtn[data-i="pause"]::before{content:'';width:4px;height:12px;background:#fff;box-shadow:7px 0 0 #fff}
+.vbox .vbtn[data-i="fs"]::before,.vbox .vbtn[data-i="fs"]::after{content:'';position:absolute;width:8px;height:8px;border:2px solid #fff;border-radius:1px}
+.vbox .vbtn[data-i="fs"]::before{top:6px;left:6px;border-right:0;border-bottom:0}
+.vbox .vbtn[data-i="fs"]::after{bottom:6px;right:6px;border-left:0;border-top:0}
 .vbox .vbtn:hover{background:rgba(0,0,0,.72)}
 .vbox .vbar{flex:1 1 auto;min-width:34px;height:6px;border-radius:4px;background:rgba(255,255,255,.5);position:relative;cursor:pointer}
 .vbox .vfill{position:absolute;left:0;top:0;bottom:0;width:0;background:#1f9d7a;border-radius:4px}
 .vbox .vtime{color:#fff;font-size:11px;text-align:center;direction:ltr;white-space:nowrap;flex:0 0 auto}
-.vbox .fsbtn{position:absolute;top:8px;left:8px;z-index:4;width:36px;height:32px;opacity:.92}
+.vbox .fsbtn{position:absolute;top:6px;left:6px;z-index:4;width:26px;height:24px;opacity:.75;border-radius:7px}
+.vbox .fsbtn::before,.vbox .fsbtn::after{width:6px;height:6px;border-width:1.5px}
+.vbox .fsbtn::before{top:5px;left:5px}
+.vbox .fsbtn::after{bottom:5px;right:5px}
 .vbox.fs{position:fixed;inset:0;z-index:9999;max-width:none;width:100vw;height:100vh;border-radius:0;aspect-ratio:auto}
 .vbox.fs .fsbtn{top:10px;left:10px}
 .vgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-.vbox .bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:64px;height:64px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.vbox .bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(15,61,145,.55);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.vbox .bigplay::before{content:'';width:0;height:0;border-left:20px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:6px}
 .vbox .bigplay:hover{background:rgba(0,0,0,.75)}
 @media(max-width:600px){.vbox,.vbox.vert{max-width:100%}.vbox .vtime{display:none}}

@@ -114,13 +114,13 @@ const YTP={};
 const player=v=>{
   if(v.src==='file')return `<div class="vbox"><video controls playsinline preload="metadata" data-v="${v.id}"></video></div>`;
   if(v.src==='youtube')return `<div class="vbox ytv${v.vertical?' vert':''}" data-yt="${esc(ytId(v.url))}" data-vid="${v.id}">
-    <div class="vstage"></div><div class="shield"></div><button class="bigplay" data-p type="button" aria-label="تشغيل">▶</button>
-    <div class="vctl"><button class="vbtn" data-p type="button" aria-label="تشغيل">▶</button>
+    <div class="vstage"></div><div class="shield"></div><button class="bigplay" data-p type="button" aria-label="تشغيل"></button>
+    <div class="vctl"><button class="vbtn" data-p data-i="play" type="button" aria-label="تشغيل"></button>
       <div class="vbar" role="slider" aria-label="شريط التقدم"><div class="vfill"></div></div>
       <span class="vtime">0:00</span>
-      <button class="vbtn" data-f type="button" aria-label="ملء الشاشة">⛶</button></div></div>`;
+      <button class="vbtn" data-i="fs" data-f type="button" aria-label="ملء الشاشة"></button></div></div>`;
   return `<div class="vbox drv${v.vertical?' vert':''}"><iframe class="embed" src="${esc(v.url)}" title="${esc(v.title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    <div class="shield top"></div><button class="vbtn fsbtn" data-f type="button" aria-label="ملء الشاشة">⛶</button></div>`;
+    <div class="shield top"></div><button class="vbtn fsbtn" data-i="fs" data-f type="button" aria-label="ملء الشاشة"></button></div>`;
 };
 function toggleFs(box){
   const d=document;
@@ -145,9 +145,9 @@ function initYt(box){
       events:{
         onReady:()=>{YTP[vid]=p;box.dataset.ready='1';paint()},
         onStateChange:e=>{const big=box.querySelector('.bigplay');
-          if(e.data===1){btn.textContent='❚❚';if(big)big.style.display='none';run()}
-          else if(e.data===2||e.data===0){btn.textContent='▶';if(big)big.style.display='';stop();if(e.data===0)fill.style.width='100%'}
-          else if(e.data===3){btn.textContent='❚❚'}}}});
+          if(e.data===1){btn.dataset.i='pause';if(big)big.style.display='none';run()}
+          else if(e.data===2||e.data===0){btn.dataset.i='play';if(big)big.style.display='';stop();if(e.data===0)fill.style.width='100%'}
+          else if(e.data===3){btn.dataset.i='pause'}}}});
   }).catch(()=>{});
   btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePlay(vid)});
   const big=box.querySelector('.bigplay');

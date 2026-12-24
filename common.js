@@ -26,7 +26,7 @@ async function load(){
     ok(sb.from('posts').select('*').order('created_at')), ok(sb.from('videos').select('*').order('created_at')),
     ok(sb.from('live').select('*')), ok(sb.rpc('teacher_stats'))]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
-  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id]})),
+  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:x.phone,alt_phone:x.alt_phone,grade:x.grade})),
     subs:s.map(x=>({s:x.student_id,t:x.teacher_id})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),

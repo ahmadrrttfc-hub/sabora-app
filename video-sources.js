@@ -184,6 +184,7 @@ const VideoSources = (() => {
       const fr = box.querySelector('iframe.embed');
       const dropCtrls = () => {
         [].slice.call(box.querySelectorAll('[data-cp],[data-cb],[data-cv],.ctrls')).forEach(e => e.remove());
+        const h = box.querySelector('.dhint'); if (h) h.remove();
       };
       /* مش قادر يشغّل الملف مباشرة → نرجع لإطار درايف، ولو ده كمان فشل تظهر رسالة واضحة */
       const toIframe = () => {
@@ -192,13 +193,12 @@ const VideoSources = (() => {
         dropCtrls();
         box._yt = null;
         if (fr) { fr.hidden = false; if (!fr.getAttribute('src')) fr.src = fr.dataset.src; }
-        const h = box.querySelector('.dhint'); if (h) h.hidden = false;
         box.classList.add('ready');
       };
       if (!vid) { toIframe(); return }
       bindNative(box, vid);
       vid.src = vid.dataset.src;
-      setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 12000);
+      setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 6000);
     });
   }
 
@@ -291,7 +291,7 @@ const VideoSources = (() => {
       <div class="stage">
         <video class="dvid" playsinline preload="metadata" data-src="${esc(direct)}"></video>
         <iframe class="embed" title="فيديو درايف" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin" data-src="${esc(prev)}" hidden></iframe>
-        <div class="dno" data-dno hidden><b>الملف مش بيتشغّل</b><span>فيديو درايف مش بيشتغل جوه المنصة. ارفعه على المنصة (رفع فيديو) أو استخدم يوتيوب.</span></div>
+        <div class="dno" data-dno hidden><b>لينك درايف مش صالح</b><span>الصق لينك الفيديو من درايف تاني.</span></div>
       </div>
       <div class="skel" aria-hidden="true"></div>
       <button class="cbtn cskip cback" data-cb="-10" type="button" aria-label="ترجيع 10 ثواني">${I.skip}<span>10</span></button>
@@ -303,7 +303,7 @@ const VideoSources = (() => {
         <button class="cbtn" data-cv type="button" aria-label="الصوت">${I.vol}</button>
         <button class="cbtn" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
       </div>
-      <div class="dhint" hidden>الملف مش بيتشغّل جوه المنصة — ارفعه على المنصة أو استخدم يوتيوب.</div>
+      <button class="cbtn cfs2" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
       </div>`;
       }
     },

@@ -351,3 +351,10 @@ h1.brand::before{display:none}
   .vgrid{grid-template-columns:1fr}
   .vgrid .vbox:not(.vert){max-width:100%}
 }
+
+/* درايف: الإطار بيملا الكارت بالكامل، وفي التكبير بيملا الشاشة كلها */
+.vbox.drv .stage iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.vbox.drv:fullscreen,.vbox.drv:-webkit-full-screen{display:block;background:#000}
+.vbox.drv:fullscreen .stage,.vbox.drv:-webkit-full-screen .stage{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;max-width:none;max-height:none}
+.vbox.drv:fullscreen .stage iframe.embed,.vbox.drv:-webkit-full-screen .stage iframe.embed{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vbox.drv:fullscreen .stage video,.vbox.drv:-webkit-full-screen .stage video{width:100%;height:100%;object-fit:contain}

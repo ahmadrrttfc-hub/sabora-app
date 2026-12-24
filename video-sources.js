@@ -148,31 +148,55 @@ const VideoSources = (() => {
     [].slice.call(document.querySelectorAll('.vbox.drv')).forEach(box => {
       if (box._drw) return; box._drw = 1;
       wire(box);
-      const id = box.dataset.id || '';
+      const vid = box.querySelector('video.dvid');
       const fr = box.querySelector('iframe.embed');
-      const post = box.querySelector('[data-dpost]');
       const no = box.querySelector('[data-dno]');
+      const dropCtrls = () => {
+        [].slice.call(box.querySelectorAll('[data-cp],[data-cb],[data-cv],.ctrls')).forEach(e => e.remove());
+      };
+      /* مش قادر يشغّل الملف مباشرة → نرجع لإطار درايف، ولو ده كمان فشل تظهر رسالة واضحة */
+      const toIframe = () => {
+        if (box.dataset.fb) return; box.dataset.fb = '1';
+        if (vid) vid.remove();
+        dropCtrls();
+        box._yt = null;
+        if (fr) { fr.hidden = false; if (!fr.getAttribute('src')) fr.src = fr.dataset.src; }
+        box.classList.add('ready');
+      };
       const dead = () => {
-        if (post) post.hidden = true;
+        if (vid) vid.remove();
+        dropCtrls();
+        if (fr) fr.hidden = true;
         if (no) no.hidden = false;
         box.classList.add('ready', 'ddead');
       };
-      if (!id) { dead(); return }
-      /* الملف مشارك؟ الصورة المصغّرة بترد لو الملف متاح، وبترفض لو مش مشارك */
-      const probe = new Image();
-      probe.onload = () => { box.classList.add('ready') };
-      probe.onerror = dead;
-      probe.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400';
-      setTimeout(() => { if (!box.classList.contains('ready')) dead() }, 9000);
-      if (post) post.addEventListener('click', e => {
-        e.preventDefault();
-        if (!fr || !fr.dataset.src) return;
-        if (!fr.getAttribute('src')) fr.src = fr.dataset.src;
-        fr.hidden = false;
-        post.hidden = true;
+      if (!vid) { toIframe(); return }
+      /* نفس كنترولز المنصة: بنلف الفيديو في واجهة بتشبه مشغل يوتيوب */
+      box._yt = {
+        getCurrentTime: () => vid.currentTime || 0,
+        getDuration: () => vid.duration || 0,
+        getPlayerState: () => (vid.paused || vid.ended ? 2 : 1),
+        seekTo: t => { try { vid.currentTime = t } catch (e) {} },
+        playVideo: () => { const p = vid.play(); if (p && p.catch) p.catch(() => {}) },
+        pauseVideo: () => vid.pause(),
+        isMuted: () => vid.muted,
+        mute: () => { vid.muted = true },
+        unmute: () => { vid.muted = false }
+      };
+      ['timeupdate', 'play', 'pause', 'ended', 'volumechange'].forEach(ev => vid.addEventListener(ev, () => { paint(box); poke(box) }));
+      vid.addEventListener('loadedmetadata', () => {
         box.classList.add('ready');
-        poke(box);
+        paint(box); poke(box);
+        clearInterval(box._iv); box._iv = setInterval(() => paint(box), 500);
       });
+      vid.addEventListener('error', () => {
+        const probe = new Image();
+        probe.onload = toIframe;
+        probe.onerror = dead;
+        probe.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(box.dataset.id || '') + '&sz=w200';
+      });
+      vid.src = vid.dataset.src;
+      setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 12000);
     });
   }
 
@@ -183,7 +207,7 @@ const VideoSources = (() => {
     if (!tapBound) {
       tapBound = 1;
       document.addEventListener('pointerdown', () => {
-        [].slice.call(document.querySelectorAll('.vbox.ytv')).forEach(b => { if (b._yt) poke(b) });
+        [].slice.call(document.querySelectorAll('.vbox.ytv,.vbox.drv')).forEach(b => { if (b._yt) poke(b) });
       }, true);
     }
     loadApi().then(() => {
@@ -259,18 +283,24 @@ const VideoSources = (() => {
       render(v) {
         const id = (String(v.url || '').match(/\/d\/([-\w]{10,})/) || String(v.url || '').match(/[?&]id=([-\w]{10,})/) || [])[1] || '';
         if (!id) return '<div class="vbox drv"><div class="dno"><b>لينك درايف مش صالح</b><span>الصق لينك الفيديو من درايف تاني.</span></div></div>';
+        const direct = 'https://drive.usercontent.google.com/download?id=' + id + '&export=view';
         const prev = 'https://drive.google.com/file/d/' + id + '/preview';
-        const thumb = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1000';
-        return `<div class="vbox drv" data-vb="${esc(v.id)}" data-id="${esc(id)}">
+        return `<div class="vbox drv${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}" data-id="${esc(id)}">
       <div class="stage">
+        <video class="dvid" playsinline preload="metadata" data-src="${esc(direct)}"></video>
         <iframe class="embed" title="فيديو درايف" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin" data-src="${esc(prev)}" hidden></iframe>
-        <div class="dpost" data-dpost style="background-image:url('${esc(thumb)}')">
-          <button class="cbtn cplay" data-dplay type="button" aria-label="تشغيل">${I.play}</button>
-        </div>
         <div class="dno" data-dno hidden><b>الفيديو مش متاح</b><span>الملف في درايف لازم يكون مشارك بـ«أي حد عنده اللينك». اطلب من المعلم يشاركه وبعدها الفيديو هيشتغل هنا.</span></div>
       </div>
       <div class="skel" aria-hidden="true"></div>
-      <button class="cbtn cfs2" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
+      <button class="cbtn cskip cback" data-cb="-10" type="button" aria-label="ترجيع 10 ثواني">${I.skip}<span>10</span></button>
+      <button class="cbtn cplay" data-cp type="button" aria-label="تشغيل">${I.play}</button>
+      <button class="cbtn cskip cfwd" data-cb="10" type="button" aria-label="تقديم 10 ثواني">${I.skip}<span>10</span></button>
+      <div class="ctrls">
+        <div class="cbar" data-cbar role="slider" aria-label="شريط التقدم"><div class="cfill" data-cfill></div><div class="cthumb" data-cthumb></div></div>
+        <span class="ctime" data-ctime>0:00 / 0:00</span>
+        <button class="cbtn" data-cv type="button" aria-label="الصوت">${I.vol}</button>
+        <button class="cbtn" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
+      </div>
       </div>`;
       }
     },

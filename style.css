@@ -280,17 +280,41 @@ h1.brand::before{display:none}
 .brand-logo{height:30px;width:auto;display:block}
 @media (max-width:700px){.brand-logo{height:28px}}
 
-/* زر التكبير تحت الفيديو + وضع ملء الشاشة */
+/* زر التكبير تحت الفيديو + مشغل المنصة (يوتيوب IFrame API) */
 .fsbtn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);
   color:var(--ink-2);font-weight:700;font-size:var(--fs-sm);min-height:36px;padding:6px 12px;border-radius:var(--r-pill)}
 .fsbtn:hover{border-color:var(--brand);color:var(--brand)}
+.vbox .stage{position:absolute;inset:0}
+.vbox .stage iframe{width:100%;height:100%;border:0;display:block}
+.vbox .skel{position:absolute;inset:0;background:#0b1512;overflow:hidden;z-index:1}
+.vbox .skel::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.09) 50%,transparent 75%);
+  animation:sh 1.2s linear infinite}
+@keyframes sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.vbox.ready .skel{display:none}
+.cbtn{background:rgba(255,255,255,.14);border:0;color:#fff;width:38px;height:38px;min-height:0;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;cursor:pointer;transition:background .15s}
+.cbtn:hover{background:rgba(255,255,255,.28)}
+.cplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;
+  background:rgba(13,107,82,.92);z-index:4;opacity:0;pointer-events:none;transition:opacity .18s}
+.vbox.show .cplay,.vbox.paused .cplay{opacity:1;pointer-events:auto}
+.ctrls{position:absolute;inset-inline:0;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 12px 8px;
+  direction:ltr;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,0));pointer-events:none;
+  opacity:0;transition:opacity .18s;z-index:3}
+.vbox.show .ctrls,.vbox.paused .ctrls{opacity:1}
+.ctrls>*{pointer-events:auto}
+.vbox:not(.show):not(.paused) .ctrls>*{pointer-events:none}
+.cbar{position:relative;flex:1;height:22px;display:flex;align-items:center;cursor:pointer;min-width:60px}
+.cbar::before{content:"";position:absolute;inset-inline:0;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
+.cfill{position:absolute;inset-inline-start:0;height:4px;border-radius:2px;background:#54c79f;width:0}
+.ctime{color:#fff;font-size:12px;font-weight:700;direction:ltr;flex:none;font-variant-numeric:tabular-nums}
+/* وضع ملء الشاشة: المشغل ياخد الشاشة كلها والفيديو بيتوسّط جواها بمقاسه */
 .vbox:fullscreen,.vbox:-webkit-full-screen{max-width:none;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;margin:0;
   background:#000;display:flex;align-items:center;justify-content:center}
-/* الفيديو العريض: الإطار بياخد عرض الشاشة كامل وارتفاعه 16:9 والأزرار بترجع لحجمها الطبيعي */
-.vbox:fullscreen video,.vbox:fullscreen iframe,
-.vbox:-webkit-full-screen video,.vbox:-webkit-full-screen iframe{
-  position:static;width:100%;height:auto;aspect-ratio:16/9;max-width:100vw;max-height:100vh;border:0}
-/* الفيديو الطولي: بيملا الشاشة بالطول */
-.vbox.vert:fullscreen video,.vbox.vert:fullscreen iframe,
-.vbox.vert:-webkit-full-screen video,.vbox.vert:-webkit-full-screen iframe{
+.vbox:fullscreen .stage,.vbox:-webkit-full-screen .stage{position:static;width:100%;height:auto;aspect-ratio:16/9;max-height:100vh;max-width:100vw}
+.vbox.vert:fullscreen .stage,.vbox.vert:-webkit-full-screen .stage{width:100%;height:100%;aspect-ratio:auto}
+.vbox:fullscreen .stage iframe,.vbox:fullscreen video{width:100%;height:100%;position:static;border:0}
+/* درايف: الإطار نفسه هو المشغل */
+.vbox:fullscreen>iframe.embed,.vbox:-webkit-full-screen>iframe.embed{position:static;width:100%;height:auto;aspect-ratio:16/9;max-height:100vh}
+.vbox.vert:fullscreen>iframe.embed,.vbox.vert:-webkit-full-screen>iframe.embed{width:100%;height:100%;aspect-ratio:auto}
   width:100%;height:100%;aspect-ratio:auto;max-height:100vh}

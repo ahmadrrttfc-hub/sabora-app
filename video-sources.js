@@ -24,6 +24,121 @@ const VideoSources = (() => {
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         referrerpolicy="strict-origin-when-cross-origin" allowfullscreen webkitallowfullscreen></iframe></div>`;
 
+  /* ===== مشغل يوتيوب بتاع المنصة =====
+     بنستخدم YouTube IFrame Player API وبنرسم كنترولز بتاعتنا (أزرار حقيقية فوق المشغل،
+     مفيش طبقة شفافة بتمنع اللمس عن يوتيوب). */
+  const I = {
+    play: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>',
+    vol: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M15.5 8.8a4.6 4.6 0 010 6.4M18.2 6.4a8.2 8.2 0 010 11.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    fs: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0') };
+
+  const ytPlayer = (v, ytId) => `<div class="vbox ytv${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}">
+      <div class="stage"><div class="ytm" data-yt="${ytId}"></div></div>
+      <div class="skel" aria-hidden="true"></div>
+      <button class="cbtn cplay" data-cp type="button" aria-label="تشغيل">${I.play}</button>
+      <div class="ctrls">
+        <div class="cbar" data-cbar role="slider" aria-label="شريط التقدم"><div class="cfill" data-cfill></div></div>
+        <span class="ctime" data-ctime>0:00 / 0:00</span>
+        <button class="cbtn" data-cv type="button" aria-label="الصوت">${I.vol}</button>
+        <button class="cbtn" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
+      </div></div>`;
+
+  let apiP = null;
+  function loadApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve();
+    if (apiP) return apiP;
+    apiP = new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('yt timeout')), 12000);
+      window.onYouTubeIframeAPIReady = () => { clearTimeout(t); res() };
+      const sc = document.createElement('script');
+      sc.src = 'https://www.youtube.com/iframe_api';
+      sc.onerror = () => { clearTimeout(t); rej(new Error('yt load')) };
+      document.head.appendChild(sc);
+    });
+    return apiP;
+  }
+  function poke(box) {
+    box.classList.add('show');
+    clearTimeout(box._hide);
+    box._hide = setTimeout(() => {
+      let st = -1; try { st = box._yt.getPlayerState() } catch (e) {}
+      if (st === 1) box.classList.remove('show');
+    }, 2000);
+  }
+  function paint(box) {
+    const p = box._yt; if (!p) return;
+    let st = -1, d = 0, t = 0;
+    try { st = p.getPlayerState(); d = p.getDuration() || 0; t = p.getCurrentTime() || 0 } catch (e) { return }
+    const fill = box.querySelector('[data-cfill]'); if (fill) fill.style.width = (d ? (t / d * 100) : 0) + '%';
+    const lab = box.querySelector('[data-ctime]'); if (lab) lab.textContent = fmtT(t) + ' / ' + fmtT(d);
+    const btn = box.querySelector('[data-cp]'); if (btn) btn.innerHTML = st === 1 ? I.pause : I.play;
+    const vol = box.querySelector('[data-cv]'); if (vol) { try { vol.innerHTML = p.isMuted() ? I.mute : I.vol } catch (e) {} }
+    box.classList.toggle('paused', st !== 1);
+  }
+  function full(box) {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document); return;
+    }
+    const req = box.requestFullscreen || box.webkitRequestFullscreen;
+    if (!req) { toast('المتصفح ده مش بيدعم التكبير'); return }
+    try { Promise.resolve(req.call(box)).catch(() => toast('المتصفح مش سامح بالتكبير')) } catch (e) {}
+  }
+  function wire(box) {
+    if (box._wired) return; box._wired = 1;
+    box.addEventListener('pointermove', () => poke(box));
+    box.addEventListener('touchstart', () => poke(box), { passive: true });
+    box.addEventListener('click', e => {
+      const cp = e.target.closest('[data-cp]'), cv = e.target.closest('[data-cv]'), cf = e.target.closest('[data-cf]'), bar = e.target.closest('[data-cbar]');
+      if (cp) { e.preventDefault(); try { box._yt.getPlayerState() === 1 ? box._yt.pauseVideo() : box._yt.playVideo() } catch (x) {} poke(box); return }
+      if (cv) { e.preventDefault(); try { box._yt.isMuted() ? box._yt.unMute() : box._yt.mute() } catch (x) {} paint(box); poke(box); return }
+      if (cf) { e.preventDefault(); full(box); return }
+      if (bar) {
+        e.preventDefault();
+        const r = bar.getBoundingClientRect(); const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        try { box._yt.seekTo(frac * (box._yt.getDuration() || 0), true) } catch (x) {}
+        paint(box); poke(box); return;
+      }
+    });
+  }
+  function fb(el, box) {
+    if (!el || !box || box.dataset.fb) return; box.dataset.fb = '1';
+    el.innerHTML = `<iframe src="https://www.youtube.com/embed/${el.dataset.yt}?rel=0&playsinline=1" title="فيديو" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    box.classList.add('ready');
+  }
+  function initPlayers() {
+    const mounts = [].slice.call(document.querySelectorAll('.ytm[data-yt]'));
+    if (!mounts.length) return;
+    loadApi().then(() => {
+      mounts.forEach(el => {
+        if (el.dataset.init) return; el.dataset.init = '1';
+        const box = el.closest('.vbox'); if (!box) return;
+        wire(box);
+        try {
+          box._yt = new window.YT.Player(el, {
+            videoId: el.dataset.yt,
+            playerVars: { controls: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3, fs: 0, disablekb: 0 },
+            events: {
+              onReady: ev => {
+                box.classList.add('ready');
+                const f = ev.target.getIframe();
+                f.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen');
+                f.setAttribute('allowfullscreen', '');
+                f.setAttribute('title', 'فيديو');
+                paint(box); poke(box);
+                clearInterval(box._iv); box._iv = setInterval(() => paint(box), 500);
+              },
+              onStateChange: () => { paint(box); poke(box) }
+            }
+          });
+        } catch (err) { fb(el, box) }
+      });
+    }).catch(() => mounts.forEach(el => fb(el, el.closest('.vbox'))));
+  }
+
   /* ===== المصادر ===== */
   const SOURCES = {
 
@@ -48,7 +163,7 @@ const VideoSources = (() => {
       render(v) {
         const id = (String(v.url || '').match(/\/embed\/([-\w]{6,})/) || [])[1] || '';
         if (!id) return '<p class="mute">لينك الفيديو مش صالح.</p>';
-        return frame(v, `https://www.youtube.com/embed/${id}?rel=0&amp;controls=1`, 'ytv');
+        return ytPlayer(v, id);
       }
     },
 
@@ -114,6 +229,7 @@ const VideoSources = (() => {
       if (urls[v.path]) el.src = urls[v.path];
     }
     markVerticalFiles();
+    initPlayers();
   }
 
   /* ===== الفيديو الطولي (عمودي) =====

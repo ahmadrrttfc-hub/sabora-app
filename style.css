@@ -218,8 +218,8 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
   .card{padding:var(--sp-4);border-radius:var(--r-lg)}
   .grid{grid-template-columns:1fr}
   .vgrid{grid-template-columns:1fr}
-  nav{width:100%;justify-content:space-between;gap:4px;overflow-x:auto;flex-wrap:nowrap}
-  nav button{flex:1 1 auto;padding:8px 10px;font-size:var(--fs-sm);min-height:36px}
+  nav{width:100%;justify-content:flex-start;gap:4px;flex-wrap:wrap;overflow:visible;border-radius:var(--r-lg)}
+  nav button{flex:0 1 auto;padding:8px 12px;font-size:var(--fs-sm);min-height:36px}
   .num{font-size:var(--fs-xl)}
   .vbox,.vbox.vert{max-width:100%}
   #toast{bottom:var(--sp-4);font-size:var(--fs-sm)}

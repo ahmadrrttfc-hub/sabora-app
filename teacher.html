@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سبورة | المدرس</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261224-6" rel="stylesheet">
+<link href="style.css?v=20261224-7" rel="stylesheet">
 </head>
 <body>
 <header><h1>سبورة</h1><div class="row" id="who"></div></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261224-6"></script>
-<script src="common.js?v=20261224-6"></script>
+<script src="config.js?v=20261224-7"></script>
+<script src="common.js?v=20261224-7"></script>
 <script>
 let boardData=null,history_=[];
 function tDash(u){const s=subsOf(u.id);return`<div class="card"><div class="num">${s.length}</div>طالب مشترك معك · ${rtxt(u.id)}<p class="mute">${s.map(x=>esc(x.name)).join('، ')}</p></div>
@@ -53,7 +53,7 @@ addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
   if(!title){if(box)box.textContent='اكتب عنوان الدرس';return false}
   const p=parseVideo(raw);
   if(!p){if(box)box.textContent='اللينك مش صالح. الصيغ المقبولة: '+VID_FORMATS;return false}
-  try{await ok(sb.from('videos').insert({teacher_id:me,title,source:p.src,url:p.url,path:null}));
+  try{await ok(sb.from('videos').insert({teacher_id:me,title,source:p.src,url:p.url,path:null,vertical:/\/shorts\//i.test(raw)}));
     toast('تمت إضافة الفيديو',6000);return true}
   catch(e){if(box)box.textContent=e.message||'حصل خطأ';return false}},
 vis:({id},u,render)=>{shown.vis=shown.vis===id?null:id;render();return false},

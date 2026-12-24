@@ -53,7 +53,7 @@ async function load(){
     subs:s.map(x=>({s:x.student_id,t:x.teacher_id})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),
-    videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||''})),
+    videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||'',vertical:!!x.vertical})),
     hidden:hd.map(x=>({v:x.video_id,s:x.student_id})),
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
     stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))}}
@@ -99,9 +99,67 @@ function parseVideo(raw){
   }
   return null;
 }
-const player=v=>v.src==='file'
-  ?`<video controls playsinline preload="metadata" data-v="${v.id}"></video>`
-  :`<div class="embedwrap"><iframe class="embed" src="${esc(v.url)}" title="${esc(v.title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>`;
+/* ===== مشغل الفيديو: يوتيوب بتحكم كامل، ودرايف من غير خروج بره الصفحة ===== */
+let ytApiP=null;
+function ytApi(){
+  if(window.YT&&window.YT.Player)return Promise.resolve();
+  if(!ytApiP)ytApiP=new Promise(res=>{
+    const prev=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=()=>{try{prev&&prev()}catch(e){}res()};
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)});
+  return ytApiP}
+const ytId=u=>{const m=String(u||'').match(/\/embed\/([-\w]{6,})/);return m?m[1]:''};
+const fmtT=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const YTP={};
+const player=v=>{
+  if(v.src==='file')return `<div class="vbox"><video controls playsinline preload="metadata" data-v="${v.id}"></video></div>`;
+  if(v.src==='youtube')return `<div class="vbox ytv${v.vertical?' vert':''}" data-yt="${esc(ytId(v.url))}" data-vid="${v.id}">
+    <div class="vstage"></div><div class="shield"></div>
+    <div class="vctl"><button class="vbtn" data-p type="button" aria-label="تشغيل">▶</button>
+      <div class="vbar" role="slider" aria-label="شريط التقدم"><div class="vfill"></div></div>
+      <span class="vtime">0:00</span>
+      <button class="vbtn" data-f type="button" aria-label="ملء الشاشة">⛶</button></div></div>`;
+  return `<div class="vbox drv${v.vertical?' vert':''}"><iframe class="embed" src="${esc(v.url)}" title="${esc(v.title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="shield top"></div><button class="vbtn fsbtn" data-f type="button" aria-label="ملء الشاشة">⛶</button></div>`;
+};
+function toggleFs(box){
+  const d=document;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+  const req=box.requestFullscreen||box.webkitRequestFullscreen;
+  if(!req){box.classList.toggle('fs');return}
+  try{const r=req.call(box);if(r&&r.catch)r.catch(()=>box.classList.toggle('fs'))}catch(e){box.classList.toggle('fs')}
+}
+function togglePlay(vid){const p=YTP[vid];if(!p||!p.getPlayerState)return;const st=p.getPlayerState();if(st===1)p.pauseVideo();else p.playVideo()}
+function initYt(box){
+  const vid=box.dataset.vid,id=box.dataset.yt;if(!id)return;
+  const stage=box.querySelector('.vstage'),bar=box.querySelector('.vbar'),fill=box.querySelector('.vfill'),
+        time=box.querySelector('.vtime'),btn=box.querySelector('[data-p]'),sh=box.querySelector('.shield');
+  let timer=null;
+  const paint=()=>{const p=YTP[vid];if(!p||!p.getDuration)return;const d=p.getDuration()||0,c=p.getCurrentTime()||0;
+    if(d)fill.style.width=Math.min(100,c/d*100)+'%';time.textContent=fmtT(c)+' / '+fmtT(d)};
+  const run=()=>{clearInterval(timer);timer=setInterval(paint,500);paint()};
+  const stop=()=>{clearInterval(timer);timer=null};
+  ytApi().then(()=>{
+    const p=new YT.Player(stage,{videoId:id,host:'https://www.youtube.com',
+      playerVars:{controls:0,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,playsinline:1,enablejsapi:1,origin:location.origin},
+      events:{
+        onReady:()=>{YTP[vid]=p;box.dataset.ready='1';paint()},
+        onStateChange:e=>{if(e.data===1){btn.textContent='❚❚';run()}
+          else if(e.data===2||e.data===0){btn.textContent='▶';stop();if(e.data===0)fill.style.width='100%'}
+          else if(e.data===3){btn.textContent='❚❚'}}}});
+  }).catch(()=>{});
+  btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePlay(vid)});
+  sh.addEventListener('click',()=>togglePlay(vid));
+  bar.addEventListener('click',e=>{const p=YTP[vid];if(!p||!p.getDuration)return;
+    const r=bar.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),d=p.getDuration();
+    p.seekTo(d*x,true);fill.style.width=(x*100)+'%';paint()});
+}
+function initPlayers(){
+  document.querySelectorAll('.vbox').forEach(box=>{
+    const fb=box.querySelector('[data-f]');
+    if(fb&&!fb.dataset.w){fb.dataset.w='1';fb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFs(box)})}
+    if(box.dataset.yt&&!box.dataset.init){box.dataset.init='1';initYt(box)}
+  })}
 const visPanel=v=>{
   const st=subsOf(v.t);
   if(!st.length) return '<p class="mute">مفيش طلاب مشتركين معك لسه.</p>';
@@ -131,7 +189,7 @@ async function start(role,tabs,views,actions,after){
   const render=()=>{const u=user(me);
     $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="out">خروج</button>`;
     $('app').innerHTML=`<nav>${Object.entries(tabs).map(([k,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</nav>${views[tab](u)}`;
-    loadVideos();after&&after(u,refresh)};
+    loadVideos();initPlayers();after&&after(u,refresh)};
   const refresh=async()=>{await load();render()};
   /* أزرار لا تغير بيانات السيرفر ترجع false */
   const all={

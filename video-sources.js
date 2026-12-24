@@ -96,8 +96,11 @@ const VideoSources = (() => {
     for (const k of LINK_ORDER) { const r = SOURCES[k].parse(raw); if (r) return r }
     return null;
   }
-  /* رسم المشغل حسب المصدر المخزّن */
-  function render(v) { return (SOURCES[v && v.source] || SOURCES.file).render(v) }
+  /* رسم المشغل حسب المصدر المخزّن (D.videos بيسيب اسم المصدر في v.src) */
+  function render(v) {
+    const key = v && (v.src || v.source);
+    return (SOURCES[key] || SOURCES.file).render(v);
+  }
 
   /* روابط مؤقتة لفيديوهات التخزين (الملفات الخاصة) */
   const urls = {};

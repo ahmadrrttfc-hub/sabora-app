@@ -148,21 +148,31 @@ const VideoSources = (() => {
     [].slice.call(document.querySelectorAll('.vbox.drv')).forEach(box => {
       if (box._drw) return; box._drw = 1;
       wire(box);
-      const vid = box.querySelector('video.dvid');
+      const id = box.dataset.id || '';
       const fr = box.querySelector('iframe.embed');
-      const hint = box.querySelector('.dhint');
-      const fallback = () => {
-        if (box.dataset.fb) return; box.dataset.fb = '1';
-        if (vid) vid.remove();
-        if (fr) { fr.hidden = false; const v = D.videos.find(x => x.id === box.dataset.vb); fr.src = (v && v.url) || ''; }
-        if (hint) hint.hidden = false;
-        box.classList.add('ready');
+      const post = box.querySelector('[data-dpost]');
+      const no = box.querySelector('[data-dno]');
+      const dead = () => {
+        if (post) post.hidden = true;
+        if (no) no.hidden = false;
+        box.classList.add('ready', 'ddead');
       };
-      if (!vid) { fallback(); return }
-      vid.addEventListener('loadedmetadata', () => { box.classList.add('ready'); if (fr) fr.remove() });
-      vid.addEventListener('error', fallback);
-      vid.src = vid.dataset.src;
-      setTimeout(() => { if (!box.classList.contains('ready')) fallback() }, 9000);
+      if (!id) { dead(); return }
+      /* الملف مشارك؟ الصورة المصغّرة بترد لو الملف متاح، وبترفض لو مش مشارك */
+      const probe = new Image();
+      probe.onload = () => { box.classList.add('ready') };
+      probe.onerror = dead;
+      probe.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400';
+      setTimeout(() => { if (!box.classList.contains('ready')) dead() }, 9000);
+      if (post) post.addEventListener('click', e => {
+        e.preventDefault();
+        if (!fr || !fr.dataset.src) return;
+        if (!fr.getAttribute('src')) fr.src = fr.dataset.src;
+        fr.hidden = false;
+        post.hidden = true;
+        box.classList.add('ready');
+        poke(box);
+      });
     });
   }
 
@@ -248,15 +258,19 @@ const VideoSources = (() => {
       },
       render(v) {
         const id = (String(v.url || '').match(/\/d\/([-\w]{10,})/) || String(v.url || '').match(/[?&]id=([-\w]{10,})/) || [])[1] || '';
-        const direct = id ? 'https://drive.google.com/uc?export=download&id=' + id : '';
-        return `<div class="vbox drv" data-vb="${esc(v.id)}">
+        if (!id) return '<div class="vbox drv"><div class="dno"><b>لينك درايف مش صالح</b><span>الصق لينك الفيديو من درايف تاني.</span></div></div>';
+        const prev = 'https://drive.google.com/file/d/' + id + '/preview';
+        const thumb = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1000';
+        return `<div class="vbox drv" data-vb="${esc(v.id)}" data-id="${esc(id)}">
       <div class="stage">
-        ${direct ? `<video class="dvid" controls playsinline preload="metadata" data-src="${esc(direct)}"></video>` : ''}
-        <iframe class="embed" title="فيديو درايف" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+        <iframe class="embed" title="فيديو درايف" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin" data-src="${esc(prev)}" hidden></iframe>
+        <div class="dpost" data-dpost style="background-image:url('${esc(thumb)}')">
+          <button class="cbtn cplay" data-dplay type="button" aria-label="تشغيل">${I.play}</button>
+        </div>
+        <div class="dno" data-dno hidden><b>الفيديو مش متاح</b><span>الملف في درايف لازم يكون مشارك بـ«أي حد عنده اللينك». اطلب من المعلم يشاركه وبعدها الفيديو هيشتغل هنا.</span></div>
       </div>
       <div class="skel" aria-hidden="true"></div>
       <button class="cbtn cfs2" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
-      <div class="dhint" hidden>لو الفيديو مش ظاهر: الملف في درايف لازم يكون مشارك بـ«أي حد عنده اللينك».</div>
       </div>`;
       }
     },

@@ -119,6 +119,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-
 a.btn:hover{background:var(--surface-2);color:var(--brand)}
 a.btn.p{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:800}
 a.btn.p:hover{background:var(--brand-strong);border-color:var(--brand-strong);color:#fff}
+@media (max-width:860px){
+  .vgrid{grid-template-columns:1fr}
+  .vgrid .vbox,.vgrid .vbox.vert{max-width:100%}
+}
 @media (max-width:600px){a.btn{font-size:var(--fs-sm);padding:9px 13px}}
 
 /* كارت ملخص بيفتح صفحة القايمة */
@@ -230,6 +234,8 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
 @media (max-width:600px){.vbox.vert{max-width:100%}}
 .vbox video,.vbox iframe{position:absolute;inset:0;width:100%;height:100%;max-height:none;border:0;display:block;border-radius:0}
 .vgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4)}
+.vgrid>.card{min-width:0}
+.vgrid .vbox,.vgrid .vbox.vert{width:100%;max-width:100%;margin-inline:0}
 .embed{position:absolute;inset:0;width:100%;height:100%;border:0}
 
 /* فورم الإضافة: عمود واحد على الموبايل، عمودين على الشاشات الواسعة */
@@ -334,5 +340,12 @@ h1.brand::before{display:none}
 .vbox.drv .stage video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
 .vbox button.cfs2{position:absolute;top:8px;left:8px;z-index:4;background:rgba(0,0,0,.55)}
 .vbox button.cfs2:hover:not(:disabled){background:rgba(0,0,0,.8)}
-.dhint{position:absolute;top:8px;right:8px;left:52px;z-index:4;background:rgba(0,0,0,.72);color:#fff;
+.vbox .dpost{position:absolute;inset:0;z-index:2;background:#0b1512 center/cover no-repeat;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.vbox .dpost[hidden]{display:none}
+.vbox .dpost .cplay{opacity:1;pointer-events:auto;position:static;transform:none;width:56px;height:56px}
+.vbox .dno{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;background:#0b1512;color:#fff}
+.vbox .dno[hidden]{display:none}
+.vbox .dno b{font-size:14px}
+.vbox .dno span{font-size:12px;color:#c9d6d1;line-height:1.6}
+.dhint{pointer-events:none;position:absolute;top:8px;right:8px;left:52px;z-index:4;background:rgba(0,0,0,.72);color:#fff;
   font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;line-height:1.5}

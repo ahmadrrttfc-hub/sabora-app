@@ -1,6 +1,6 @@
 /* common.js: الربط بالسيرفر + الدخول + الصفحة العامة */
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let D = {users:[],subs:[],ratings:[],posts:[],videos:[],live:{},stats:{}}, me = null, tab = 'home', shown = {};
+let D = {users:[],subs:[],ratings:[],posts:[],videos:[],hidden:[],live:{},stats:{}}, me = null, tab = 'home', shown = {};
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const user = id => D.users.find(u => u.id === id);
@@ -42,17 +42,19 @@ async function admin(body){
   return data}
 
 async function load(){
-  const [p,c,s,r,po,v,l,st]=await Promise.all([
+  const [p,c,s,r,po,v,l,st,hd]=await Promise.all([
     ok(sb.from('profiles').select('*')), ok(sb.from('contacts').select('*')),
     ok(sb.from('subscriptions').select('*')), ok(sb.from('ratings').select('*')),
     ok(sb.from('posts').select('*').order('created_at')), ok(sb.from('videos').select('*').order('created_at')),
-    ok(sb.from('live').select('*')), ok(sb.rpc('teacher_stats'))]);
+    ok(sb.from('live').select('*')), ok(sb.rpc('teacher_stats')),
+    ok(sb.from('video_hidden').select('*'))]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
   D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:x.phone,alt_phone:x.alt_phone,grade:x.grade})),
     subs:s.map(x=>({s:x.student_id,t:x.teacher_id})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),
-    videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path})),
+    videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||''})),
+    hidden:hd.map(x=>({v:x.video_id,s:x.student_id})),
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
     stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))}}
 
@@ -64,7 +66,25 @@ async function loadVideos(){
     if(!urls[v.path]){const {data}=await sb.storage.from('videos').createSignedUrl(v.path,7200);if(data)urls[v.path]=data.signedUrl}
     if(urls[v.path])el.src=urls[v.path]}}
 
-const vids=(t,del)=>{const l=D.videos.filter(v=>v.t===t);return l.length?`<div class="grid">${l.map(v=>`<div class="card"><video controls playsinline data-v="${v.id}"></video><div class="row between"><h3>${esc(v.title)}</h3>${del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div></div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
+/* لينك درايف أو يوتيوب → رابط embed نضيف */
+function parseVideo(raw){
+  const u=String(raw||'').trim();let m;
+  if((m=u.match(/drive\.google\.com\/file\/d\/([-\w]{10,})/))||(m=u.match(/drive\.google\.com\/open\?id=([-\w]{10,})/))||(m=u.match(/drive\.google\.com\/uc\?[^\s]*id=([-\w]{10,})/)))
+    return {src:'drive',url:'https://drive.google.com/file/d/'+m[1]+'/preview'};
+  if((m=u.match(/(?:youtube\.com\/watch\?[^\s]*v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([-\w]{6,})/)))
+    return {src:'youtube',url:'https://www.youtube.com/embed/'+m[1]};
+  return null;
+}
+const player=v=>v.src==='file'
+  ?`<video controls playsinline preload="metadata" data-v="${v.id}"></video>`
+  :`<div class="embedwrap"><iframe class="embed" src="${esc(v.url)}" title="${esc(v.title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>`;
+const visPanel=v=>{
+  const st=subsOf(v.t);
+  if(!st.length) return '<p class="mute">مفيش طلاب مشتركين معك لسه.</p>';
+  const hid=new Set(D.hidden.filter(h=>h.v===v.id).map(h=>h.s));
+  if(shown.vis!==v.id) return `<button data-a="vis" data-id="${v.id}">الظهور للطلاب · ${st.length-hid.size} من ${st.length}</button>`;
+  return `<div class="vis"><p class="mute">شيل العلامة من أي طالب عايز تخفي عنه الفيديو، وارجّعها لما تحب.</p>${st.map(s=>`<label class="chk"><input type="checkbox" data-a="toggleVis" data-id="${v.id}" data-s="${s.id}" ${hid.has(s.id)?'':'checked'}> <span>${esc(s.name)}</span></label>`).join('')}</div>`};
+const vids=(t,opts)=>{opts=opts||{};const l=D.videos.filter(v=>v.t===t);return l.length?`<div class="grid">${l.map(v=>`<div class="card">${player(v)}<div class="row between"><h3>${esc(v.title)}</h3>${opts.del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div>${opts.del?`<div class="mute">${v.src==='file'?'فيديو مرفوع':'لينك '+(v.src==='drive'?'درايف':'يوتيوب')}</div>${visPanel(v)}`:''}</div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
 const liveLink=t=>D.live[t]?`<p><span class="live">● بث مباشر الآن</span> <a href="https://meet.jit.si/${esc(D.live[t])}" target="_blank" rel="noopener">انضم للبث</a></p>`:'';
 const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} تقييم)`:'لا يوجد تقييم بعد'};
 

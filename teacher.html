@@ -5,20 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سبورة | المدرس</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261224-3" rel="stylesheet">
+<link href="style.css?v=20261224-5" rel="stylesheet">
 </head>
 <body>
 <header><h1>سبورة</h1><div class="row" id="who"></div></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261224-3"></script>
-<script src="common.js?v=20261224-3"></script>
+<script src="config.js?v=20261224-5"></script>
+<script src="common.js?v=20261224-5"></script>
 <script>
 let boardData=null,history_=[];
 function tDash(u){const s=subsOf(u.id);return`<div class="card"><div class="num">${s.length}</div>طالب مشترك معك · ${rtxt(u.id)}<p class="mute">${s.map(x=>esc(x.name)).join('، ')}</p></div>
 <div class="card"><h2>البث المباشر</h2>${D.live[u.id]?`${liveLink(u.id)}<p class="mute">افتح الرابط وابدأ الغرفة. لمشاركة السبورة اختر «مشاركة الشاشة» داخل البث ثم تبويب المنصة.</p><button class="d" data-a="live">إنهاء البث</button>`:'<p class="mute">يظهر رابط البث لطلابك المشتركين.</p><button class="p" data-a="live">بدء بث مباشر</button>'}</div>`}
-function tVideos(u){return`<div class="card"><h2>رفع فيديو</h2><div class="form"><input id="vTitle" placeholder="عنوان الدرس"><input id="vFile" type="file" accept="video/*"><button class="p" data-a="upload">رفع</button></div></div>${vids(u.id,true)}`}
+function tVideos(u){return`<div class="card"><h2>رفع فيديو</h2><form class="stack two" onsubmit="return false"><div class="field wide"><label for="vTitle">عنوان الدرس</label><input id="vTitle" placeholder="مثال: الدرس الأول - الجبر"></div><div class="field wide"><label for="vFile">ملف الفيديو</label><input id="vFile" type="file" accept="video/*"><span class="hint">الحد الأقصى ٥٠ ميجا للملف.</span></div><button type="button" class="p btn-block wide" data-a="upload">رفع الفيديو</button></form></div>
+<div class="card"><h2>إضافة فيديو بلينك</h2><form class="stack two" onsubmit="return false"><div class="field wide"><label for="lTitle">عنوان الدرس</label><input id="lTitle" placeholder="مثال: مراجعة ليلة الامتحان"></div><div class="field wide"><label for="lUrl">لينك الفيديو</label><input id="lUrl" dir="ltr" placeholder="https://drive.google.com/... أو https://youtu.be/..."><span class="hint">بيشتغل مع جوجل درايف (لازم الملف يكون «أي حد عنده اللينك») ومع يوتيوب (فيديو غير مدرج أحسن).</span></div><p class="err wide" id="lErr" role="alert"></p><button type="button" class="p btn-block wide" data-a="addLink">إضافة اللينك</button></form></div>
+${vids(u.id,{del:true})}`}
 function board(){return`<div class="card"><div class="row" style="margin-bottom:8px"><select id="tool" style="width:auto"><option value="pen">قلم</option><option value="erase">ممحاة</option><option value="text">كتابة نص</option></select><input id="color" type="color" value="#0f3d91" style="width:52px;height:40px" aria-label="اللون"><input id="size" type="range" min="2" max="24" value="4" style="width:110px" aria-label="السمك"><input id="txt" placeholder="النص ثم اضغط على السبورة" style="width:200px"><button data-a="img">إضافة صورة</button><input id="imgFile" type="file" accept="image/*" hidden><button data-a="undo">تراجع</button><button class="d" data-a="clear">مسح الكل</button><button data-a="full">تكبير</button></div><div id="wrap" style="background:var(--card)"><canvas id="cv" width="1280" height="720"></canvas></div></div>`}
 
 function initBoard(){const c=$('cv'),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.lineCap=x.lineJoin='round';
@@ -38,17 +40,30 @@ start('teacher',{home:'الصفحة العامة',dash:'طلابي والبث',v
 live:async()=>{if(D.live[me])await ok(sb.from('live').delete().eq('teacher_id',me));
   else await ok(sb.from('live').upsert({teacher_id:me,room:'sabora-'+crypto.randomUUID().replace(/-/g,'')}))},
 upload:async()=>{const f=$('vFile').files[0],title=$('vTitle').value.trim();
-  if(!f||!title){toast('اكتب العنوان واختر الفيديو');return false}
-  if(f.size>50*1024*1024){toast('الحد الأقصى 50 ميجا للفيديو');return false}
+  if(!f||!title){toast('اكتب العنوان واختر الفيديو',6000);return false}
+  if(f.size>50*1024*1024){toast('الحد الأقصى 50 ميجا للفيديو',6000);return false}
   toast('جارٍ الرفع…', 180000);
   const path=`${me}/${crypto.randomUUID()}.${(f.name.split('.').pop()||'mp4').replace(/[^a-z0-9]/gi,'')}`;
   await ok(sb.storage.from('videos').upload(path,f,{contentType:f.type}));
-  try{await ok(sb.from('videos').insert({teacher_id:me,title,path}))}
+  try{await ok(sb.from('videos').insert({teacher_id:me,title,path,source:'file'}))}
   catch(e){await sb.storage.from('videos').remove([path]);throw e}
   toast('تم رفع الفيديو')},
+addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
+  const title=$('lTitle').value.trim(),raw=$('lUrl').value.trim();
+  if(!title){if(box)box.textContent='اكتب عنوان الدرس';return false}
+  const p=parseVideo(raw);
+  if(!p){if(box)box.textContent='اللينك مش مفهوم — حط لينك جوجل درايف أو يوتيوب';return false}
+  try{await ok(sb.from('videos').insert({teacher_id:me,title,source:p.src,url:p.url,path:null}));
+    toast('تمت إضافة الفيديو',6000);return true}
+  catch(e){if(box)box.textContent=e.message||'حصل خطأ';return false}},
+vis:({id},u,render)=>{shown.vis=shown.vis===id?null:id;render();return false},
+toggleVis:async({id,s})=>{const hid=D.hidden.some(h=>h.v===id&&h.s===s);
+  if(hid)await ok(sb.from('video_hidden').delete().match({video_id:id,student_id:s}));
+  else await ok(sb.from('video_hidden').insert({video_id:id,student_id:s}))},
 delVideo:async({id},u,render)=>{if(shown.del!==id){shown={del:id};render();return false}
   const v=D.videos.find(x=>x.id===id);shown={};
-  await ok(sb.storage.from('videos').remove([v.path]));await ok(sb.from('videos').delete().eq('id',id))},
+  if(v&&v.path)await ok(sb.storage.from('videos').remove([v.path]));
+  await ok(sb.from('videos').delete().eq('id',id))},
 img:()=>{$('imgFile').click();return false},
 undo:()=>{const d=history_.pop();if(d){boardData=d;initBoard()}return false},
 clear:()=>{history_.push($('cv').toDataURL());boardData=null;initBoard();return false},

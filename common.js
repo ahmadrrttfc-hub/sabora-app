@@ -72,7 +72,7 @@ const visPanel=v=>{
   const hid=new Set(D.hidden.filter(h=>h.v===v.id).map(h=>h.s));
   if(shown.vis!==v.id) return `<button data-a="vis" data-id="${v.id}">الظهور للطلاب · ${st.length-hid.size} من ${st.length}</button>`;
   return `<div class="vis"><p class="mute">شيل العلامة من أي طالب عايز تخفي عنه الفيديو، وارجّعها لما تحب.</p>${st.map(s=>`<label class="chk"><input type="checkbox" data-a="toggleVis" data-id="${v.id}" data-s="${s.id}" ${hid.has(s.id)?'':'checked'}> <span>${esc(s.name)}</span></label>`).join('')}</div>`};
-const vids=(t,opts)=>{opts=opts||{};const l=D.videos.filter(v=>v.t===t);return l.length?`<div class="grid vgrid">${l.map(v=>`<div class="card">${player(v)}<div class="row between"><h3>${esc(v.title)}</h3>${opts.del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div>${opts.del?`<div class="mute">${v.src==='file'?'فيديو مرفوع':'لينك '+(v.src==='drive'?'درايف':'يوتيوب')}${v.grade?' · '+esc(v.grade):' · من غير صف'}</div>${opts.del?`<div class="row" style="margin-top:8px"><select data-a="setGrade" data-id="${v.id}" style="width:auto"><option value="">من غير صف</option>${gradeOpts(v.grade)}</select></div>`:''}${visPanel(v)}`:''}</div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
+const vids=(t,opts)=>{opts=opts||{};const l=D.videos.filter(v=>v.t===t);return l.length?`<div class="grid vgrid">${l.map(v=>`<div class="card">${player(v)}<div class="row between"><h3>${esc(v.title)}</h3><div class="row"><button class="fsbtn" data-fs="${v.id}" title="تكبير الفيديو" aria-label="تكبير الفيديو"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> تكبير</button>${opts.del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div></div>${opts.del?`<div class="mute">${v.src==='file'?'فيديو مرفوع':'لينك '+(v.src==='drive'?'درايف':'يوتيوب')}${v.grade?' · '+esc(v.grade):' · من غير صف'}</div>${opts.del?`<div class="row" style="margin-top:8px"><select data-a="setGrade" data-id="${v.id}" style="width:auto"><option value="">من غير صف</option>${gradeOpts(v.grade)}</select></div>`:''}${visPanel(v)}`:''}</div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
 const liveLink=t=>D.live[t]?`<p><span class="live">● بث مباشر الآن</span> <a href="https://meet.jit.si/${esc(D.live[t])}" target="_blank" rel="noopener">انضم للبث</a></p>`:'';
 const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} تقييم)`:'لا يوجد تقييم بعد'};
 
@@ -98,8 +98,23 @@ function navHTML(page){const l=NAVS[curRole]||[];return `<nav>${l.map(([h,n])=>`
 /* كارت ملخص بيفتح صفحة القايمة */
 const sumCard=(href,label,val,note)=>`<a class="card sum" href="${href}"><div class="num">${val}</div><div>${label}</div>${note?`<div class="mute">${note}</div>`:''}<span class="sum-more">افتح القايمة ←</span></a>`;
 
+/* تكبير الفيديو على الشاشة — بيشتغل على صندوق المشغل نفسه، فمش معتمد على زر يوتيوب جوه الإطار */
+function fsToggle(id){
+  const box=document.querySelector(`.vbox[data-vb="${id}"]`);
+  if(!box){return}
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+    (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);return}
+  const req=box.requestFullscreen||box.webkitRequestFullscreen||box.msRequestFullscreen;
+  if(!req){toast('المتصفح ده مش بيدعم التكبير — استخدم زر الملء في مشغل الفيديو',7000);return}
+  try{Promise.resolve(req.call(box)).catch(()=>toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000))}
+  catch(e){toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000)}
+}
 function bindActions(all,render){
   let busy=false;
+  document.addEventListener('click',e=>{
+    const f=e.target.closest('[data-fs]');if(!f)return;
+    e.preventDefault();fsToggle(f.dataset.fs);
+  });
   document.addEventListener('click',async e=>{
     const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT'||!all[b.dataset.a]||busy)return;
     const label=b.textContent;busy=true;b.disabled=true;

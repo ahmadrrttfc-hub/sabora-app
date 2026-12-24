@@ -19,10 +19,10 @@ const VideoSources = (() => {
     } catch (e) { return null; }
   };
   /* src لازم يبقى جاهز للـ HTML (بيتبني هنا أو بيعدي على esc قبل ما يدخل) */
-  const frame = (v, src, extra) => `<div class="vbox ${extra}${v.vertical ? ' vert' : ''}">
+  const frame = (v, src, extra) => `<div class="vbox ${extra}${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}">
       <iframe class="embed" src="${src}" title="${esc(v.title || 'فيديو')}" loading="lazy"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen webkitallowfullscreen></iframe></div>`;
 
   /* ===== المصادر ===== */
   const SOURCES = {
@@ -75,7 +75,7 @@ const VideoSources = (() => {
       label: 'ملف على التخزين',
       hint: '',
       parse() { return null }, /* الملفات بتترفع من «فيديوهاتي»، مش بلينك */
-      render(v) { return `<div class="vbox"><video controls playsinline preload="metadata" data-v="${esc(v.id)}"></video></div>` }
+      render(v) { return `<div class="vbox" data-vb="${esc(v.id)}"><video controls playsinline preload="metadata" data-v="${esc(v.id)}"></video></div>` }
     }
 
     /* مصدر جديد؟ ضيف كائن هنا وخلاص، مثال:

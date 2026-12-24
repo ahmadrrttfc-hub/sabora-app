@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سبورة | الإدارة</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261224-10" rel="stylesheet">
+<link href="style.css?v=20261224-11" rel="stylesheet">
 </head>
 <body>
 <header><h1>سبورة</h1><div class="row" id="who"></div></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261224-10"></script>
-<script src="common.js?v=20261224-10"></script>
+<script src="config.js?v=20261224-11"></script>
+<script src="common.js?v=20261224-11"></script>
 <script>
 function stats(){return`<div class="grid" style="margin-bottom:14px">${[['الطلاب',by('student').length],['المدرسون',by('teacher').length],['الاشتراكات',D.subs.length]].map(([n,v])=>`<div class="card"><div class="num">${v}</div>${n}</div>`).join('')}</div>
 <div class="card"><h2>المشتركون مع كل مدرس</h2><div class="scroll"><table><tr><th>المدرس</th><th>المادة</th><th>الطلاب</th><th>التقييم</th></tr>${by('teacher').map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.subject)}</td><td>${count(t.id)}</td><td>${rtxt(t.id)}</td></tr>`).join('')}</table></div></div>`}

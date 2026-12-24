@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سبورة | الطالب</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="style.css?v=20261224-4" rel="stylesheet">
+</head>
+<body>
+<header><h1>سبورة</h1><div class="row" id="who"></div></header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=20261224-4"></script>
+<script src="common.js?v=20261224-4"></script>
+<script>
+function stars(t,mine){const v=mine??Math.round(rate(t).avg);return[1,2,3,4,5].map(i=>`<button class="star ${i<=v?'on':''}" ${mine===undefined?'disabled':`data-a="rate" data-id="${t}" data-v="${i}"`} aria-label="${i} نجوم">★</button>`).join('')}
+function teacherCard(t,u,top){const sub=D.subs.some(x=>x.s===u.id&&x.t===t.id),mine=D.ratings.find(x=>x.s===u.id&&x.t===t.id);return`<div class="card ${top?'top':''}">${top?'<div class="mute">🏆 الأعلى تقييماً</div>':''}<div class="row">${av(t)}<div><h3>${esc(t.name)}</h3><span class="mute">${esc(t.subject)} · ${count(t.id)} طالب</span></div></div><div class="mute">${rtxt(t.id)}</div><div dir="ltr" style="text-align:right">${stars(t.id,mine?mine.v:0)}</div><div class="row"><button class="${sub?'':'p'}" data-a="sub" data-id="${t.id}">${sub?'إلغاء الاشتراك':'اشترك'}</button>${sub?`<button data-a="open" data-id="${t.id}">الدروس</button>`:''}</div>${sub?liveLink(t.id):''}</div>`}
+function teachers(u){const l=by('teacher').sort((a,b)=>rate(b.id).avg-rate(a.id).avg||rate(b.id).n-rate(a.id).n);return`<p class="mute">اضغط على النجوم لتقييم المدرس. الترتيب من الأعلى تقييماً.</p><div class="grid">${l.map((t,i)=>teacherCard(t,u,i===0&&rate(t.id).n>0)).join('')}</div>`}
+function lessons(u){const t=user(shown.open),mine=D.subs.filter(x=>x.s===u.id).map(x=>user(x.t)).filter(Boolean);const l=t&&mine.includes(t)?[t]:mine;return l.map(t=>`<div class="card"><h2>${esc(t.name)} · ${esc(t.subject)}</h2>${liveLink(t.id)}${vids(t.id)}</div>`).join('')||'<p class="mute">اشترك مع مدرس لترى دروسه هنا.</p>'}
+function profile(u){return`<div class="card"><h2>صفحتي</h2><div class="row">${av(u)}<div><h3>${esc(u.name)}</h3><span class="mute">${esc(u.email)}</span></div></div><dl class="kv"><div><dt>الصف الدراسي</dt><dd>${esc(u.grade||'—')}</dd></div><div><dt>رقم التليفون</dt><dd dir="ltr">${esc(u.phone||'—')}</dd></div>${u.alt_phone?`<div><dt>رقم احتياطي</dt><dd dir="ltr">${esc(u.alt_phone)}</dd></div>`:''}</dl><p>صورتي الشخصية</p><input id="photo" type="file" accept="image/*"></div>`}
+
+
+
+start('student',{home:'الصفحة العامة',teachers:'المدرسون',lessons:'دروسي',profile:'صفحتي'},
+{home,teachers,lessons,profile},{
+sub:async({id})=>{if(D.subs.some(x=>x.s===me&&x.t===id))await ok(sb.from('subscriptions').delete().match({student_id:me,teacher_id:id}));
+  else await ok(sb.from('subscriptions').insert({student_id:me,teacher_id:id}))},
+rate:async({id,v})=>{await ok(sb.from('ratings').upsert({student_id:me,teacher_id:id,stars:+v}))},
+open:async({id},u,render)=>{tab='lessons';shown={open:id};render();return false}
+},(u,refresh)=>{
+  if($('photo'))$('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(b.width,b.height);
+      c.width=c.height=160;c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,160,160);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)),path=me+'/photo.jpg';
+      await ok(sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:'image/jpeg'}));
+      const {data}=sb.storage.from('avatars').getPublicUrl(path);
+      await ok(sb.from('profiles').update({photo_url:data.publicUrl+'?v='+Date.now()}).eq('id',me));
+      await refresh()}
+    catch(x){toast('تعذر رفع الصورة: '+x.message)}}});
+</script>
+</body>
+</html>

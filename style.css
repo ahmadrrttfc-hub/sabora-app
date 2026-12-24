@@ -170,13 +170,15 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
 .vbox .shield{position:absolute;inset:0;z-index:2;background:transparent}
 .vbox .shield.top{inset:0 0 auto 0;height:17%}
 .vbox .vctl{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,0));direction:ltr}
-.vbox .vbtn{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:9px;width:34px;height:30px;font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:0 0 auto}
-.vbox .vbtn:hover{background:rgba(255,255,255,.32)}
-.vbox .vbar{flex:1 1 auto;min-width:34px;height:6px;border-radius:4px;background:rgba(255,255,255,.32);position:relative;cursor:pointer}
+.vbox .vbtn{background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:9px;width:34px;height:30px;font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:0 0 auto}
+.vbox .vbtn:hover{background:rgba(0,0,0,.72)}
+.vbox .vbar{flex:1 1 auto;min-width:34px;height:6px;border-radius:4px;background:rgba(255,255,255,.5);position:relative;cursor:pointer}
 .vbox .vfill{position:absolute;left:0;top:0;bottom:0;width:0;background:#1f9d7a;border-radius:4px}
 .vbox .vtime{color:#fff;font-size:11px;text-align:center;direction:ltr;white-space:nowrap;flex:0 0 auto}
 .vbox .fsbtn{position:absolute;top:8px;left:8px;z-index:4;width:36px;height:32px;opacity:.92}
 .vbox.fs{position:fixed;inset:0;z-index:9999;max-width:none;width:100vw;height:100vh;border-radius:0;aspect-ratio:auto}
 .vbox.fs .fsbtn{top:10px;left:10px}
 .vgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.vbox .bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:64px;height:64px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.vbox .bigplay:hover{background:rgba(0,0,0,.75)}
 @media(max-width:600px){.vbox,.vbox.vert{max-width:100%}.vbox .vtime{display:none}}

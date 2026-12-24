@@ -114,7 +114,7 @@ const YTP={};
 const player=v=>{
   if(v.src==='file')return `<div class="vbox"><video controls playsinline preload="metadata" data-v="${v.id}"></video></div>`;
   if(v.src==='youtube')return `<div class="vbox ytv${v.vertical?' vert':''}" data-yt="${esc(ytId(v.url))}" data-vid="${v.id}">
-    <div class="vstage"></div><div class="shield"></div>
+    <div class="vstage"></div><div class="shield"></div><button class="bigplay" data-p type="button" aria-label="تشغيل">▶</button>
     <div class="vctl"><button class="vbtn" data-p type="button" aria-label="تشغيل">▶</button>
       <div class="vbar" role="slider" aria-label="شريط التقدم"><div class="vfill"></div></div>
       <span class="vtime">0:00</span>
@@ -144,11 +144,14 @@ function initYt(box){
       playerVars:{controls:0,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,playsinline:1,enablejsapi:1,origin:location.origin},
       events:{
         onReady:()=>{YTP[vid]=p;box.dataset.ready='1';paint()},
-        onStateChange:e=>{if(e.data===1){btn.textContent='❚❚';run()}
-          else if(e.data===2||e.data===0){btn.textContent='▶';stop();if(e.data===0)fill.style.width='100%'}
+        onStateChange:e=>{const big=box.querySelector('.bigplay');
+          if(e.data===1){btn.textContent='❚❚';if(big)big.style.display='none';run()}
+          else if(e.data===2||e.data===0){btn.textContent='▶';if(big)big.style.display='';stop();if(e.data===0)fill.style.width='100%'}
           else if(e.data===3){btn.textContent='❚❚'}}}});
   }).catch(()=>{});
   btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePlay(vid)});
+  const big=box.querySelector('.bigplay');
+  if(big)big.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePlay(vid)});
   sh.addEventListener('click',()=>togglePlay(vid));
   bar.addEventListener('click',e=>{const p=YTP[vid];if(!p||!p.getDuration)return;
     const r=bar.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),d=p.getDuration();

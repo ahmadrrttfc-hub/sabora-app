@@ -121,7 +121,7 @@ a.btn.p{background:var(--brand);border-color:var(--brand);color:#fff;font-weight
 a.btn.p:hover{background:var(--brand-strong);border-color:var(--brand-strong);color:#fff}
 @media (max-width:860px){
   .vgrid{grid-template-columns:1fr}
-  .vgrid .vbox,.vgrid .vbox.vert{max-width:100%}
+  .vgrid .vbox:not(.vert){max-width:100%}
 }
 @media (max-width:600px){a.btn{font-size:var(--fs-sm);padding:9px 13px}}
 
@@ -235,7 +235,7 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
 .vbox video,.vbox iframe{position:absolute;inset:0;width:100%;height:100%;max-height:none;border:0;display:block;border-radius:0}
 .vgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4)}
 .vgrid>.card{min-width:0}
-.vgrid .vbox,.vgrid .vbox.vert{width:100%;max-width:100%;margin-inline:0}
+.vgrid .vbox:not(.vert){width:100%;max-width:100%;margin-inline:0}
 .embed{position:absolute;inset:0;width:100%;height:100%;border:0}
 
 /* فورم الإضافة: عمود واحد على الموبايل، عمودين على الشاشات الواسعة */

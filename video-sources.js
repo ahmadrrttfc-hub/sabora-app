@@ -144,13 +144,44 @@ const VideoSources = (() => {
     el.innerHTML = `<iframe src="https://www.youtube.com/embed/${el.dataset.yt}?rel=0&playsinline=1" title="فيديو" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
     box.classList.add('ready');
   }
+  /* أي <video> عادي (تخزين المنصة أو درايف) بنلفّه بنفس كنترولز المنصة */
+  function bindNative(box, vid) {
+    box._yt = {
+      getCurrentTime: () => vid.currentTime || 0,
+      getDuration: () => vid.duration || 0,
+      getPlayerState: () => (vid.paused || vid.ended ? 2 : 1),
+      seekTo: t => { try { vid.currentTime = t } catch (e) {} },
+      playVideo: () => { const p = vid.play(); if (p && p.catch) p.catch(() => {}) },
+      pauseVideo: () => vid.pause(),
+      isMuted: () => vid.muted,
+      mute: () => { vid.muted = true },
+      unmute: () => { vid.muted = false }
+    };
+    ['timeupdate', 'play', 'pause', 'ended', 'volumechange'].forEach(ev => vid.addEventListener(ev, () => { paint(box); poke(box) }));
+    vid.addEventListener('loadedmetadata', () => {
+      if (vid.videoHeight && vid.videoHeight > vid.videoWidth && !box.classList.contains('vert') && !box.classList.contains('drv')) box.classList.add('vert');
+      box.classList.add('ready');
+      paint(box); poke(box);
+      clearInterval(box._iv); box._iv = setInterval(() => paint(box), 500);
+    });
+    paint(box); poke(box);
+    return box._yt;
+  }
+
+  function initFile() {
+    [].slice.call(document.querySelectorAll('.vbox:not(.drv) video.dvid')).forEach(vid => {
+      const box = vid.closest('.vbox'); if (!box || box._finit) return; box._finit = 1;
+      wire(box);
+      bindNative(box, vid);
+    });
+  }
+
   function initDrive() {
     [].slice.call(document.querySelectorAll('.vbox.drv')).forEach(box => {
       if (box._drw) return; box._drw = 1;
       wire(box);
       const vid = box.querySelector('video.dvid');
       const fr = box.querySelector('iframe.embed');
-      const no = box.querySelector('[data-dno]');
       const dropCtrls = () => {
         [].slice.call(box.querySelectorAll('[data-cp],[data-cb],[data-cv],.ctrls')).forEach(e => e.remove());
       };
@@ -164,34 +195,8 @@ const VideoSources = (() => {
         const h = box.querySelector('.dhint'); if (h) h.hidden = false;
         box.classList.add('ready');
       };
-      const dead = () => {
-        if (vid) vid.remove();
-        dropCtrls();
-        if (fr) fr.hidden = true;
-        if (no) no.hidden = false;
-        box.classList.add('ready', 'ddead');
-      };
       if (!vid) { toIframe(); return }
-      /* نفس كنترولز المنصة: بنلف الفيديو في واجهة بتشبه مشغل يوتيوب */
-      box._yt = {
-        getCurrentTime: () => vid.currentTime || 0,
-        getDuration: () => vid.duration || 0,
-        getPlayerState: () => (vid.paused || vid.ended ? 2 : 1),
-        seekTo: t => { try { vid.currentTime = t } catch (e) {} },
-        playVideo: () => { const p = vid.play(); if (p && p.catch) p.catch(() => {}) },
-        pauseVideo: () => vid.pause(),
-        isMuted: () => vid.muted,
-        mute: () => { vid.muted = true },
-        unmute: () => { vid.muted = false }
-      };
-      ['timeupdate', 'play', 'pause', 'ended', 'volumechange'].forEach(ev => vid.addEventListener(ev, () => { paint(box); poke(box) }));
-      vid.addEventListener('loadedmetadata', () => {
-        box.classList.add('ready');
-        paint(box); poke(box);
-        clearInterval(box._iv); box._iv = setInterval(() => paint(box), 500);
-      });
-      /* مش عارف يشغّل الملف مباشرة؟ نرجع لإطار درايف بدل ما الشاشة تفضل سودا */
-      vid.addEventListener('error', toIframe);
+      bindNative(box, vid);
       vid.src = vid.dataset.src;
       setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 12000);
     });
@@ -286,7 +291,7 @@ const VideoSources = (() => {
       <div class="stage">
         <video class="dvid" playsinline preload="metadata" data-src="${esc(direct)}"></video>
         <iframe class="embed" title="فيديو درايف" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin" data-src="${esc(prev)}" hidden></iframe>
-        <div class="dno" data-dno hidden><b>الفيديو مش متاح</b><span>الملف في درايف لازم يكون مشارك بـ«أي حد عنده اللينك». اطلب من المعلم يشاركه وبعدها الفيديو هيشتغل هنا.</span></div>
+        <div class="dno" data-dno hidden><b>الملف مش بيتشغّل</b><span>فيديو درايف مش بيشتغل جوه المنصة. ارفعه على المنصة (رفع فيديو) أو استخدم يوتيوب.</span></div>
       </div>
       <div class="skel" aria-hidden="true"></div>
       <button class="cbtn cskip cback" data-cb="-10" type="button" aria-label="ترجيع 10 ثواني">${I.skip}<span>10</span></button>
@@ -298,7 +303,7 @@ const VideoSources = (() => {
         <button class="cbtn" data-cv type="button" aria-label="الصوت">${I.vol}</button>
         <button class="cbtn" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
       </div>
-      <div class="dhint" hidden>لو الفيديو مش ظاهر: الملف في درايف لازم يكون مشارك بـ«أي حد عنده اللينك».</div>
+      <div class="dhint" hidden>الملف مش بيتشغّل جوه المنصة — ارفعه على المنصة أو استخدم يوتيوب.</div>
       </div>`;
       }
     },
@@ -308,7 +313,21 @@ const VideoSources = (() => {
       label: 'ملف على التخزين',
       hint: '',
       parse() { return null }, /* الملفات بتترفع من «فيديوهاتي»، مش بلينك */
-      render(v) { return `<div class="vbox" data-vb="${esc(v.id)}"><video controls playsinline preload="metadata" data-v="${esc(v.id)}"></video></div>` }
+      render(v) {
+        return `<div class="vbox${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}">
+      <div class="stage"><video class="dvid" playsinline preload="metadata" data-v="${esc(v.id)}"></video></div>
+      <div class="skel" aria-hidden="true"></div>
+      <button class="cbtn cskip cback" data-cb="-10" type="button" aria-label="ترجيع 10 ثواني">${I.skip}<span>10</span></button>
+      <button class="cbtn cplay" data-cp type="button" aria-label="تشغيل">${I.play}</button>
+      <button class="cbtn cskip cfwd" data-cb="10" type="button" aria-label="تقديم 10 ثواني">${I.skip}<span>10</span></button>
+      <div class="ctrls">
+        <div class="cbar" data-cbar role="slider" aria-label="شريط التقدم"><div class="cfill" data-cfill></div><div class="cthumb" data-cthumb></div></div>
+        <span class="ctime" data-ctime>0:00 / 0:00</span>
+        <button class="cbtn" data-cv type="button" aria-label="الصوت">${I.vol}</button>
+        <button class="cbtn" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
+      </div>
+      </div>`;
+      }
     }
 
     /* مصدر جديد؟ ضيف كائن هنا وخلاص، مثال:
@@ -348,6 +367,7 @@ const VideoSources = (() => {
     }
     markVerticalFiles();
     initPlayers();
+    initFile();
     initDrive();
   }
 

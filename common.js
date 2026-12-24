@@ -8,6 +8,10 @@ const by = r => D.users.filter(u => u.role === r);
 const subsOf = t => D.subs.filter(x => x.t === t).map(x => user(x.s)).filter(Boolean);
 const count = t => D.stats[t]?.subs ?? 0;
 const rate = t => ({n: D.stats[t]?.votes ?? 0, avg: D.stats[t]?.avg ?? 0});
+const GRADES = ['الصف الرابع الابتدائي','الصف الخامس الابتدائي','الصف السادس الابتدائي',
+  'الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي',
+  'الصف الأول الثانوي','الصف الثاني الثانوي','الصف الثالث الثانوي','طالب جامعي','أخرى'];
+const gradeOpts = sel => GRADES.map(g=>`<option${g===sel?' selected':''}>${esc(g)}</option>`).join('');
 const LIVE_TTL = 6 * 3600e3; /* بث قديم أكتر من ٦ ساعات مايتعرضش */
 let tm; function toast(m,ms=4000){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tm);tm=setTimeout(()=>t.style.display='none',ms)}
 const av = u => u.photo ? `<img class="av" src="${esc(u.photo)}" alt="">` : `<span class="av">${esc(u.name.replace('أ. ','')[0])}</span>`;
@@ -53,7 +57,7 @@ async function load(){
     subs:s.map(x=>({s:x.student_id,t:x.teacher_id})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),
-    videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||'',vertical:!!x.vertical})),
+    videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||'',vertical:!!x.vertical,grade:x.grade||''})),
     hidden:hd.map(x=>({v:x.video_id,s:x.student_id})),
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
     stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))}}
@@ -62,12 +66,13 @@ async function load(){
 const player = v => typeof VideoSources !== 'undefined' ? VideoSources.render(v) : '';
 
 const visPanel=v=>{
-  const st=subsOf(v.t);
-  if(!st.length) return '<p class="mute">مفيش طلاب مشتركين معك لسه.</p>';
+  if(!v.grade) return '<p class="mute">حدد صف الفيديو الأول عشان تتحكم مين يشوفه.</p>';
+  const st=subsOf(v.t).filter(s=>s.grade===v.grade);
+  if(!st.length) return `<p class="mute">مفيش طلاب في ${esc(v.grade)} مشتركين معك لسه.</p>`;
   const hid=new Set(D.hidden.filter(h=>h.v===v.id).map(h=>h.s));
   if(shown.vis!==v.id) return `<button data-a="vis" data-id="${v.id}">الظهور للطلاب · ${st.length-hid.size} من ${st.length}</button>`;
   return `<div class="vis"><p class="mute">شيل العلامة من أي طالب عايز تخفي عنه الفيديو، وارجّعها لما تحب.</p>${st.map(s=>`<label class="chk"><input type="checkbox" data-a="toggleVis" data-id="${v.id}" data-s="${s.id}" ${hid.has(s.id)?'':'checked'}> <span>${esc(s.name)}</span></label>`).join('')}</div>`};
-const vids=(t,opts)=>{opts=opts||{};const l=D.videos.filter(v=>v.t===t);return l.length?`<div class="grid vgrid">${l.map(v=>`<div class="card">${player(v)}<div class="row between"><h3>${esc(v.title)}</h3>${opts.del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div>${opts.del?`<div class="mute">${v.src==='file'?'فيديو مرفوع':'لينك '+(v.src==='drive'?'درايف':'يوتيوب')}</div>${visPanel(v)}`:''}</div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
+const vids=(t,opts)=>{opts=opts||{};const l=D.videos.filter(v=>v.t===t);return l.length?`<div class="grid vgrid">${l.map(v=>`<div class="card">${player(v)}<div class="row between"><h3>${esc(v.title)}</h3>${opts.del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div>${opts.del?`<div class="mute">${v.src==='file'?'فيديو مرفوع':'لينك '+(v.src==='drive'?'درايف':'يوتيوب')}${v.grade?' · '+esc(v.grade):' · من غير صف'}</div>${opts.del?`<div class="row" style="margin-top:8px"><select data-a="setGrade" data-id="${v.id}" style="width:auto"><option value="">من غير صف</option>${gradeOpts(v.grade)}</select></div>`:''}${visPanel(v)}`:''}</div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
 const liveLink=t=>D.live[t]?`<p><span class="live">● بث مباشر الآن</span> <a href="https://meet.jit.si/${esc(D.live[t])}" target="_blank" rel="noopener">انضم للبث</a></p>`:'';
 const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} تقييم)`:'لا يوجد تقييم بعد'};
 
@@ -101,11 +106,18 @@ async function start(role,tabs,views,actions,after){
     ...actions};
   let busy=false;
   document.addEventListener('click',async e=>{
-    const b=e.target.closest('[data-a]');if(!b||!all[b.dataset.a]||busy)return;
+    const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT'||!all[b.dataset.a]||busy)return;
     const label=b.textContent;busy=true;b.disabled=true;
     const guard=setTimeout(()=>{busy=false;toast('السيرفر مش بيرد — جرّب تاني',7000)},25000);
     try{if(await all[b.dataset.a](b.dataset,user(me),render)!==false)await refresh()}
     catch(err){toast('لم تتم العملية: '+((err&&err.message)||err),7000)}
     finally{clearTimeout(guard);busy=false;if(b.isConnected){b.disabled=false;b.textContent=label}}
+  });
+  document.addEventListener('change',async e=>{
+    const s=e.target.closest('select[data-a]');if(!s||busy)return;
+    const fn=all[s.dataset.a];if(!fn)return;busy=true;
+    try{if(await fn({...s.dataset,v:s.value},user(me),render)!==false)await refresh()}
+    catch(err){toast('لم تتم العملية: '+((err&&err.message)||err),7000)}
+    finally{busy=false}
   });
   render()}

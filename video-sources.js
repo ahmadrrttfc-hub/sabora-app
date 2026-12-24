@@ -161,6 +161,7 @@ const VideoSources = (() => {
         dropCtrls();
         box._yt = null;
         if (fr) { fr.hidden = false; if (!fr.getAttribute('src')) fr.src = fr.dataset.src; }
+        const h = box.querySelector('.dhint'); if (h) h.hidden = false;
         box.classList.add('ready');
       };
       const dead = () => {
@@ -189,12 +190,8 @@ const VideoSources = (() => {
         paint(box); poke(box);
         clearInterval(box._iv); box._iv = setInterval(() => paint(box), 500);
       });
-      vid.addEventListener('error', () => {
-        const probe = new Image();
-        probe.onload = toIframe;
-        probe.onerror = dead;
-        probe.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(box.dataset.id || '') + '&sz=w200';
-      });
+      /* مش عارف يشغّل الملف مباشرة؟ نرجع لإطار درايف بدل ما الشاشة تفضل سودا */
+      vid.addEventListener('error', toIframe);
       vid.src = vid.dataset.src;
       setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 12000);
     });
@@ -301,6 +298,7 @@ const VideoSources = (() => {
         <button class="cbtn" data-cv type="button" aria-label="الصوت">${I.vol}</button>
         <button class="cbtn" data-cf type="button" aria-label="تكبير الفيديو">${I.fs}</button>
       </div>
+      <div class="dhint" hidden>لو الفيديو مش ظاهر: الملف في درايف لازم يكون مشارك بـ«أي حد عنده اللينك».</div>
       </div>`;
       }
     },

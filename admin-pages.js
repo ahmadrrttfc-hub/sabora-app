@@ -6,7 +6,7 @@ ${sumCard('admin-stats.html','الاشتراكات',D.subs.length,'عدد الا
 }
 
 function stats(){return`<div class="grid" style="margin-bottom:14px">${[['الطلاب',by('student').length],['المدرسون',by('teacher').length],['الاشتراكات',D.subs.length]].map(([n,v])=>`<div class="card"><div class="num">${v}</div>${n}</div>`).join('')}</div>
-<div class="card"><h2>المشتركون مع كل مدرس</h2><div class="scroll"><table><tr><th>المدرس</th><th>المادة</th><th>الطلاب</th><th>التقييم</th></tr>${by('teacher').map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.subject)}</td><td>${count(t.id)}</td><td>${rtxt(t.id)}</td></tr>`).join('')}</table></div></div>`}
+<div class="card"><h2>المشتركون مع كل مدرس</h2><div class="scroll"><table><tr><th>المدرس</th><th>المادة</th><th>الطلاب</th><th>التقييم</th></tr>${by('teacher').map(t=>`<tr><td data-label="المدرس">${esc(t.name)}</td><td data-label="المادة">${esc(t.subject)}</td><td data-label="الطلاب">${count(t.id)}</td><td data-label="التقييم">${rtxt(t.id)}</td></tr>`).join('')}</table></div></div>`}
 
 /* ===== فورم إضافة طالب أو مدرس — في صفحة لوحده ===== */
 function newPerson(role){const T=role==='teacher';const back=T?'admin-teachers.html':'admin-students.html';
@@ -23,7 +23,7 @@ ${T?'<div class="field"><label for="nSub">المادة</label><input id="nSub" p
 /* ===== قايمة الطلاب أو المدرسين: قايمة + زر إضافة بس ===== */
 function people(role){const T=role==='teacher';const list=by(role);
 return `<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="${T?'admin-teacher-new.html':'admin-student-new.html'}">+ ${T?'إضافة مدرس':'إضافة طالب'}</a><span class="mute">${list.length} ${T?'مدرس':'طالب'}</span></div>
-<div class="card"><h2>${T?'المدرسون':'الطلاب'}</h2><div class="scroll"><table><tr><th>الاسم</th><th>البريد</th>${T?'<th>المادة</th>':'<th>الصف</th><th>التليفون</th>'}<th></th></tr>${list.map(x=>`<tr><td>${esc(x.name)}</td><td dir="ltr">${esc(x.email)}</td>${T?`<td>${esc(x.subject||'—')}</td>`:`<td>${esc(x.grade||'—')}</td><td dir="ltr">${esc(x.phone||'—')}</td>`}<td><a class="btn" href="admin-user-edit.html?id=${encodeURIComponent(x.id)}">تعديل</a> <button class="d" data-a="delUser" data-id="${x.id}">${shown.del===x.id?'تأكيد الحذف':'حذف'}</button></td></tr>`).join('')}</table></div></div>`}
+<div class="card"><h2>${T?'المدرسون':'الطلاب'}</h2><div class="scroll"><table><tr><th>الاسم</th><th>البريد</th>${T?'<th>المادة</th>':'<th>الصف</th><th>التليفون</th>'}<th></th></tr>${list.map(x=>`<tr><td data-label="الاسم">${esc(x.name)}</td><td data-label="البريد" dir="ltr">${esc(x.email)}</td>${T?`<td data-label="المادة">${esc(x.subject||'—')}</td>`:`<td data-label="الصف">${esc(x.grade||'—')}</td><td data-label="التليفون" dir="ltr">${esc(x.phone||'—')}</td>`}<td class="acts"><a class="btn" href="admin-user-edit.html?id=${encodeURIComponent(x.id)}">تعديل</a> <button class="d" data-a="delUser" data-id="${x.id}">${shown.del===x.id?'تأكيد الحذف':'حذف'}</button></td></tr>`).join('')}</table></div></div>`}
 
 /* ===== تعديل بيانات مستخدم — صفحة لوحده ===== */
 function editUser(){const id=new URLSearchParams(location.search).get('id');const x=D.users.find(u=>u.id===id);

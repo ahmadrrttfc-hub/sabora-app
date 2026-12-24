@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حصة | تسجيل الدخول</title>
+<link rel="icon" type="image/svg+xml" href="logo-icon.svg">
+<link rel="icon" sizes="512x512" href="favicon-512.png">
+<link rel="apple-touch-icon" href="favicon-512.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="style.css?v=20261224-34" rel="stylesheet">
+</head>
+<body>
+<header><h1 class="brand"><img src="logo-lockup-ar.svg" alt="حصة" class="brand-logo"></h1><div class="row" id="who"></div></header>
+<main class="auth" id="app">
+  <section class="card auth-card">
+    <h2>تسجيل الدخول</h2>
+    <span class="mute">ادخل ببريدك وكلمة المرور.</span>
+    <form id="lf" class="stack" novalidate>
+      <div class="field">
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" required>
+      </div>
+      <div class="field">
+        <label for="pass">كلمة المرور</label>
+        <input id="pass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="p btn-block" id="loginBtn" type="submit">دخول</button>
+    </form>
+    <div class="divider">أو</div>
+    <a class="btn-ghost btn-block" href="signup.html">إنشاء حساب جديد</a>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=20261224-34"></script>
+<script src="common.js?v=20261224-34"></script>
+<script>
+const showErr=m=>{const e=$('err');e.textContent=m||''};
+$('lf').onsubmit=async e=>{e.preventDefault();showErr('');
+  const email=$('email').value.trim(),pass=$('pass').value;
+  if(!email||!pass){showErr('اكتب البريد الإلكتروني وكلمة المرور');return}
+  const b=$('loginBtn'),t=b.textContent;b.disabled=true;b.textContent='جارٍ الدخول…';
+  try{const d=await ok(sb.auth.signInWithPassword({email,password:pass}));await goHome(d.user.id)}
+  catch(x){showErr('تعذر الدخول: '+x.message);b.disabled=false;b.textContent=t}};
+sb.auth.getSession().then(({data:{session}})=>{if(session)goHome(session.user.id).catch(()=>{})});
+</script>
+</body>
+</html>

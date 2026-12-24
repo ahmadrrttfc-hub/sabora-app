@@ -13,10 +13,32 @@ let tm; function toast(m,ms=4000){const t=$('toast');t.textContent=m;t.style.dis
 const av = u => u.photo ? `<img class="av" src="${esc(u.photo)}" alt="">` : `<span class="av">${esc(u.name.replace('أ. ','')[0])}</span>`;
 
 /* أي طلب للسيرفر يمر من هنا، ولو فشل يطلع رسالة */
-async function ok(q){const {data,error}=await q;if(error)throw error;return data}
+/* أي رسالة خطأ من السيرفر بتتحول لعربي مفهوم قبل ما توصل للمستخدم */
+function arErr(msg){
+  const m=String(msg||''),t=m.toLowerCase();
+  if(t.includes('already been registered')||t.includes('already registered')||t.includes('user already exists')||t.includes('already exists'))
+    return 'الإيميل ده متسجل قبل كده — جرّب إيميل تاني';
+  if(t.includes('invalid email')||t.includes('email address is invalid')||t.includes('unable to validate email'))
+    return 'الإيميل مش صحيح — اكتبه زي name@example.com';
+  if(t.includes('password')&&(t.includes('short')||t.includes('at least')||t.includes('6 characters')||t.includes('weak')))
+    return 'كلمة المرور قصيرة — 8 أحرف على الأقل';
+  if(t.includes('rate limit')||t.includes('too many')||t.includes('security purposes')||t.includes('after 60 seconds'))
+    return 'محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني';
+  if(t.includes('failed to fetch')||t.includes('networkerror')||t.includes('load failed')||t.includes('network error'))
+    return 'النت قطع — اتأكد من الاتصال وجرّب تاني';
+  if(t.includes('jwt')||t.includes('session')||t.includes('token')||t.includes('سجّل الدخول'))
+    return 'الجلسة انتهت — اعمل خروج وادخل تاني';
+  if(t.includes('permission')||t.includes('row-level security')||t.includes('policy'))
+    return 'مالكش صلاحية للعملية دي';
+  if(/^[\x20-\x7e]+$/.test(m)&&/[a-z]/i.test(m))
+    return 'حصل خطأ من السيرفر — جرّب تاني';
+  return m;
+}
+
+async function ok(q){const {data,error}=await q;if(error)throw new Error(arErr(error.message));return data}
 async function admin(body){
   const {data,error}=await sb.functions.invoke('admin-users',{body});
-  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m;if(j.debug&&j.debug.reason)m+=' ('+j.debug.reason+')'}catch(e){}throw new Error(m)}
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(arErr(m))}
   return data}
 
 async function load(){

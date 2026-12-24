@@ -151,3 +151,7 @@ canvas{width:100%;background:#fff;border:1px solid var(--line);border-radius:var
   .card{padding:var(--sp-3)}
   .num{font-size:var(--fs-xl)}
 }
+
+/* فورم الإضافة: عمود واحد على الموبايل، عمودين على الشاشات الواسعة */
+.stack.two{grid-template-columns:1fr}
+@media (min-width:760px){.stack.two{grid-template-columns:1fr 1fr}.stack.two>.wide{grid-column:1/-1}}

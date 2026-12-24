@@ -1,9 +1,30 @@
 /* صفحات المدرس: طلابي والبث + فيديوهاتي + السبورة */
 function tDash(u){const s=subsOf(u.id);return`<div class="card"><div class="num">${s.length}</div>طالب مشترك معك · ${rtxt(u.id)}<p class="mute">${s.map(x=>esc(x.name)).join('، ')}</p></div>
 <div class="card"><h2>البث المباشر</h2>${D.live[u.id]?`${liveLink(u.id)}<p class="mute">افتح الرابط وابدأ الغرفة. لمشاركة السبورة اختر «مشاركة الشاشة» داخل البث ثم تبويب المنصة.</p><button class="d" data-a="live">إنهاء البث</button>`:'<p class="mute">يظهر رابط البث لطلابك المشتركين.</p><button class="p" data-a="live">بدء بث مباشر</button>'}</div>`}
-function tVideos(u){return`<div class="card"><h2>رفع فيديو</h2><form class="stack two" onsubmit="return false"><div class="field wide"><label for="vTitle">عنوان الدرس</label><input id="vTitle" placeholder="مثال: الدرس الأول - الجبر"></div><div class="field wide"><label for="vFile">ملف الفيديو</label><input id="vFile" type="file" accept="video/*"><span class="hint">الحد الأقصى ٥٠ ميجا للملف.</span></div><div class="field"><label for="vGrade">الصف الدراسي</label><select id="vGrade"><option value="">اختر الصف</option>${gradeOpts('')}</select><span class="hint">الفيديو هيظهر لطلاب الصف ده بس.</span></div><button type="button" class="p btn-block wide" data-a="upload">رفع الفيديو</button></form></div>
-<div class="card"><h2>إضافة فيديو بلينك</h2><form class="stack two" onsubmit="return false"><div class="field wide"><label for="lTitle">عنوان الدرس</label><input id="lTitle" placeholder="مثال: مراجعة ليلة الامتحان"></div><div class="field"><label for="lGrade">الصف الدراسي</label><select id="lGrade"><option value="">اختر الصف</option>${gradeOpts('')}</select><span class="hint">الفيديو هيظهر لطلاب الصف ده بس.</span></div><div class="field wide"><label for="lUrl">لينك الفيديو</label><input id="lUrl" dir="ltr" placeholder="https://youtu.be/... أو https://youtube.com/shorts/... أو https://drive.google.com/file/d/..."><span class="hint">الصيغ المقبولة — يوتيوب: <bdi dir="ltr">youtu.be/ID</bdi> · <bdi dir="ltr">youtube.com/watch?v=ID</bdi> · <bdi dir="ltr">youtube.com/shorts/ID</bdi> — درايف: <bdi dir="ltr">drive.google.com/file/d/ID/view</bdi> · <bdi dir="ltr">drive.google.com/open?id=ID</bdi>. ملف الدرايف لازم يكون «أي حد عنده اللينك».</span></div><p class="err wide" id="lErr" role="alert"></p><button type="button" class="p btn-block wide" data-a="addLink">إضافة اللينك</button></form></div>
+function tVideos(u){const l=D.videos.filter(v=>v.t===u.id);
+return `<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="teacher-video-upload.html">+ رفع فيديو</a><a class="btn" href="teacher-video-link.html">+ إضافة فيديو بلينك</a><span class="mute">${l.length} فيديو</span></div>
 ${vids(u.id,{del:true})}`}
+
+/* ===== رفع فيديو — صفحة لوحده ===== */
+function videoUpload(){return `<div class="card"><h2>رفع فيديو</h2>
+<form class="stack two" onsubmit="return false">
+<div class="field wide"><label for="vTitle">عنوان الدرس</label><input id="vTitle" placeholder="مثال: الدرس الأول - الجبر"></div>
+<div class="field wide"><label for="vFile">ملف الفيديو</label><input id="vFile" type="file" accept="video/*"><span class="hint">الحد الأقصى ٥٠ ميجا للملف.</span></div>
+<div class="field"><label for="vGrade">الصف الدراسي</label><select id="vGrade"><option value="">اختر الصف</option>${gradeOpts('')}</select><span class="hint">الفيديو هيظهر لطلاب الصف ده بس.</span></div>
+<p class="err wide" id="lErr" role="alert"></p>
+<div class="row wide"><button type="button" class="p" data-a="upload">رفع الفيديو</button><a class="back" href="teacher-videos.html">إلغاء</a></div>
+</form></div>`}
+
+/* ===== إضافة فيديو بلينك — صفحة لوحده ===== */
+function videoLink(){return `<div class="card"><h2>إضافة فيديو بلينك</h2>
+<form class="stack two" onsubmit="return false">
+<div class="field wide"><label for="lTitle">عنوان الدرس</label><input id="lTitle" placeholder="مثال: مراجعة ليلة الامتحان"></div>
+<div class="field"><label for="lGrade">الصف الدراسي</label><select id="lGrade"><option value="">اختر الصف</option>${gradeOpts('')}</select><span class="hint">الفيديو هيظهر لطلاب الصف ده بس.</span></div>
+<div class="field wide"><label for="lUrl">لينك الفيديو</label><input id="lUrl" dir="ltr" placeholder="https://youtu.be/... أو https://youtube.com/shorts/... أو https://drive.google.com/file/d/..."><span class="hint">الصيغ المقبولة — يوتيوب: <bdi dir="ltr">youtu.be/ID</bdi> · <bdi dir="ltr">youtube.com/watch?v=ID</bdi> · <bdi dir="ltr">youtube.com/shorts/ID</bdi> — درايف: <bdi dir="ltr">drive.google.com/file/d/ID/view</bdi> · <bdi dir="ltr">drive.google.com/open?id=ID</bdi>. ملف الدرايف لازم يكون «أي حد عنده اللينك».</span></div>
+<p class="err wide" id="lErr" role="alert"></p>
+<div class="row wide"><button type="button" class="p" data-a="addLink">إضافة اللينك</button><a class="back" href="teacher-videos.html">إلغاء</a></div>
+</form></div>`}
+
 function board(){return`<div class="card"><div class="row" style="margin-bottom:8px"><select id="tool" style="width:auto"><option value="pen">قلم</option><option value="erase">ممحاة</option><option value="text">كتابة نص</option></select><input id="color" type="color" value="#0f3d91" style="width:52px;height:40px" aria-label="اللون"><input id="size" type="range" min="2" max="24" value="4" style="width:110px" aria-label="السمك"><input id="txt" placeholder="النص ثم اضغط على السبورة" style="width:200px"><button data-a="img">إضافة صورة</button><input id="imgFile" type="file" accept="image/*" hidden><button data-a="undo">تراجع</button><button class="d" data-a="clear">مسح الكل</button><button data-a="full">تكبير</button></div><div id="wrap" style="background:var(--card)"><canvas id="cv" width="1280" height="720"></canvas></div></div>`}
 
 function initBoard(){const c=$('cv'),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.lineCap=x.lineJoin='round';
@@ -28,7 +49,7 @@ upload:async()=>{const f=$('vFile').files[0],title=$('vTitle').value.trim(),grad
   await ok(sb.storage.from('videos').upload(path,f,{contentType:f.type}));
   try{await ok(sb.from('videos').insert({teacher_id:me,title,path,source:'file',grade}))}
   catch(e){await sb.storage.from('videos').remove([path]);throw e}
-  toast('تم رفع الفيديو')},
+  location.href='teacher-videos.html?ok=upload';return false},
 addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
   const title=$('lTitle').value.trim(),raw=$('lUrl').value.trim(),grade=$('lGrade').value;
   if(!title){if(box)box.textContent='اكتب عنوان الدرس';return false}
@@ -36,7 +57,7 @@ addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
   const p=VideoSources.parse(raw);
   if(!p){if(box)box.textContent='اللينك مش صالح. الصيغ المقبولة: '+VideoSources.formats();return false}
   try{await ok(sb.from('videos').insert({teacher_id:me,title,source:p.source,url:p.url,path:null,vertical:!!p.vertical,grade}));
-    toast('تمت إضافة الفيديو',6000);return true}
+    location.href='teacher-videos.html?ok=link';return false}
   catch(e){if(box)box.textContent=e.message||'حصل خطأ';return false}},
 setGrade:async({id,v})=>{await ok(sb.from('videos').update({grade:v}).eq('id',id))},
 vis:({id},u,render)=>{shown.vis=shown.vis===id?null:id;render();return false},

@@ -76,8 +76,11 @@ const vids=(t,opts)=>{opts=opts||{};const l=D.videos.filter(v=>v.t===t);return l
 const liveLink=t=>D.live[t]?`<p><span class="live">● بث مباشر الآن</span> <a href="https://meet.jit.si/${esc(D.live[t])}" target="_blank" rel="noopener">انضم للبث</a></p>`:'';
 const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} تقييم)`:'لا يوجد تقييم بعد'};
 
-function home(u){const can=u.role!=='student';return`${can?`<div class="card"><h2>منشور جديد</h2><textarea id="post" placeholder="اكتب الخبر أو الإعلان"></textarea><button class="p" data-a="post">نشر</button></div>`:''}
+function home(u){const can=u.role!=='student';return`${can?`<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="post-new.html">+ منشور جديد</a></div>`:''}
 ${[...D.posts].reverse().map(p=>{const w=user(p.by)||{name:'حساب محذوف'};return`<div class="card"><div class="row between"><div class="row">${av(w)}<div><h3>${esc(w.name)}</h3><span class="mute">${new Date(p.at).toLocaleString('ar-EG')}</span></div></div>${u.role==='admin'||p.by===u.id?`<button class="d" data-a="delPost" data-id="${p.id}">حذف</button>`:''}</div><p>${esc(p.text)}</p></div>`}).join('')||'<p class="mute">لا توجد منشورات.</p>'}`}
+
+/* فورم المنشور في صفحة لوحده */
+const postForm=()=>`<div class="card"><h2>منشور جديد</h2><form onsubmit="return false"><div class="field wide"><label for="post">نص المنشور</label><textarea id="post" placeholder="اكتب الخبر أو الإعلان"></textarea></div><div class="row"><button class="p" data-a="post">نشر</button><a class="back" href="#" onclick="history.back();return false">إلغاء</a></div></form></div>`;
 
 const PAGE={admin:'admin.html',teacher:'teacher.html',student:'student.html'};
 async function myRole(id){return (await ok(sb.from('profiles').select('role').eq('id',id).single())).role}
@@ -136,11 +139,14 @@ async function mount(role,opts){
   const all={out:logout,...(opts.actions||{})};
   bindActions(all,render);
   render();
+  const okq=new URLSearchParams(location.search).get('ok');
+  if(okq&&opts.okMsg){toast(opts.okMsg[okq]||opts.okMsg.default||'تم الحفظ',6000);history.replaceState({},'',location.pathname)}
 }
 
 /* نشر المنشورات — مشترك بين صفحات الإدارة والمدرس والطالب */
 const postActions={
   post:async()=>{const body=$('post').value.trim();if(!body){toast('اكتب نص المنشور');return false}
-    await ok(sb.from('posts').insert({author_id:me,body}))},
+    await ok(sb.from('posts').insert({author_id:me,body}));
+    location.href=PAGE[curRole]+'?ok=post';return false},
   delPost:async({id})=>{await ok(sb.from('posts').delete().eq('id',id))}
 };

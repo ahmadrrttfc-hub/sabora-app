@@ -58,111 +58,9 @@ async function load(){
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
     stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))}}
 
-/* الفيديوهات خاصة: نطلب رابط مؤقت لكل فيديو */
-const urls={};
-async function loadVideos(){
-  for(const el of document.querySelectorAll('video[data-v]')){
-    const v=D.videos.find(x=>x.id===el.dataset.v);if(!v)continue;
-    if(!urls[v.path]){const {data}=await sb.storage.from('videos').createSignedUrl(v.path,7200);if(data)urls[v.path]=data.signedUrl}
-    if(urls[v.path])el.src=urls[v.path]}}
+/* ===== الفيديو: كل نوع مصدر (يوتيوب / درايف / ملف على التخزين) ليه كائن مستقل في video-sources.js ===== */
+const player = v => typeof VideoSources !== 'undefined' ? VideoSources.render(v) : '';
 
-/* لينك درايف أو يوتيوب → رابط embed نضيف (بيتقبل كل صيغ اللينك الشايعة) */
-const ytEmbed=id=>({src:'youtube',url:'https://www.youtube.com/embed/'+id});
-const drvEmbed=id=>({src:'drive',url:'https://drive.google.com/file/d/'+id+'/preview'});
-const VID_FORMATS='يوتيوب: youtu.be/ID أو youtube.com/watch?v=ID أو youtube.com/shorts/ID — جوجل درايف: drive.google.com/file/d/ID/view أو drive.google.com/open?id=ID';
-function parseVideo(raw){
-  let u=String(raw||'')
-    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00a0]/g,'')
-    .trim();
-  const found=u.match(/https?:\/\/[^\s"'<>]+/i);
-  u=found?found[0]:u.replace(/\s+/g,'');
-  if(!u) return null;
-  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u='https://'+u.replace(/^\/+/, '');
-  let host,path,search;
-  try{const p=new URL(u);host=p.hostname.toLowerCase().replace(/^(?:www\.|m\.|music\.)/,'');path=p.pathname;search=p.search}
-  catch(e){return null}
-  const okYt=id=>/^[-\w]{6,}$/.test(id||'');
-  const okDr=id=>/^[-\w]{10,}$/.test(id||'');
-  if(host==='youtu.be'||host==='youtu.be.'){const id=(path.split('/')[1]||'');if(okYt(id))return ytEmbed(id)}
-  if(host==='youtube.com'||host==='youtube-nocookie.com'||/\.youtube\.com$/.test(host)||/\.youtube-nocookie\.com$/.test(host)){
-    let id=null;
-    if(/^\/watch\/?$/.test(path)) id=new URLSearchParams(search).get('v');
-    else{const m=path.match(/^\/(?:shorts|embed|live|v|e)\/([-\w]{6,})/);if(m)id=m[1]}
-    if(!id){const v=new URLSearchParams(search).get('v');if(okYt(v))id=v}
-    if(okYt(id))return ytEmbed(id);
-  }
-  if(host==='drive.google.com'||/\.google\.com$/.test(host)&&/^drive\./.test(host)){
-    let m=path.match(/^\/(?:file\/)?d\/([-\w]{10,})/);
-    if(m&&okDr(m[1]))return drvEmbed(m[1]);
-    const id=new URLSearchParams(search).get('id');
-    if(okDr(id))return drvEmbed(id);
-  }
-  return null;
-}
-/* ===== مشغل الفيديو: يوتيوب بتحكم كامل، ودرايف من غير خروج بره الصفحة ===== */
-let ytApiP=null;
-function ytApi(){
-  if(window.YT&&window.YT.Player)return Promise.resolve();
-  if(!ytApiP)ytApiP=new Promise(res=>{
-    const prev=window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady=()=>{try{prev&&prev()}catch(e){}res()};
-    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)});
-  return ytApiP}
-const ytId=u=>{const m=String(u||'').match(/\/embed\/([-\w]{6,})/);return m?m[1]:''};
-const fmtT=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-const YTP={};
-const player=v=>{
-  if(v.src==='file')return `<div class="vbox"><video controls playsinline preload="metadata" data-v="${v.id}"></video></div>`;
-  if(v.src==='youtube')return `<div class="vbox ytv${v.vertical?' vert':''}" data-yt="${esc(ytId(v.url))}" data-vid="${v.id}">
-    <div class="vstage"></div><div class="shield"></div><button class="bigplay" data-p type="button" aria-label="تشغيل"></button>
-    <div class="vctl"><button class="vbtn" data-p data-i="play" type="button" aria-label="تشغيل"></button>
-      <div class="vbar" role="slider" aria-label="شريط التقدم"><div class="vfill"></div></div>
-      <span class="vtime">0:00</span>
-      <button class="vbtn" data-i="fs" data-f type="button" aria-label="ملء الشاشة"></button></div></div>`;
-  return `<div class="vbox drv${v.vertical?' vert':''}"><iframe class="embed" src="${esc(v.url)}" title="${esc(v.title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    <div class="shield top"></div><button class="vbtn fsbtn" data-i="fs" data-f type="button" aria-label="ملء الشاشة"></button></div>`;
-};
-function toggleFs(box){
-  const d=document;
-  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
-  const req=box.requestFullscreen||box.webkitRequestFullscreen;
-  if(!req){box.classList.toggle('fs');return}
-  try{const r=req.call(box);if(r&&r.catch)r.catch(()=>box.classList.toggle('fs'))}catch(e){box.classList.toggle('fs')}
-}
-function togglePlay(vid){const p=YTP[vid];if(!p||!p.getPlayerState)return;const st=p.getPlayerState();if(st===1)p.pauseVideo();else p.playVideo()}
-function initYt(box){
-  const vid=box.dataset.vid,id=box.dataset.yt;if(!id)return;
-  const stage=box.querySelector('.vstage'),bar=box.querySelector('.vbar'),fill=box.querySelector('.vfill'),
-        time=box.querySelector('.vtime'),btn=box.querySelector('[data-p]'),sh=box.querySelector('.shield');
-  let timer=null;
-  const paint=()=>{const p=YTP[vid];if(!p||!p.getDuration)return;const d=p.getDuration()||0,c=p.getCurrentTime()||0;
-    if(d)fill.style.width=Math.min(100,c/d*100)+'%';time.textContent=fmtT(c)+' / '+fmtT(d)};
-  const run=()=>{clearInterval(timer);timer=setInterval(paint,500);paint()};
-  const stop=()=>{clearInterval(timer);timer=null};
-  ytApi().then(()=>{
-    const p=new YT.Player(stage,{videoId:id,host:'https://www.youtube.com',
-      playerVars:{controls:0,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,playsinline:1,enablejsapi:1,origin:location.origin},
-      events:{
-        onReady:()=>{YTP[vid]=p;box.dataset.ready='1';paint()},
-        onStateChange:e=>{const big=box.querySelector('.bigplay');
-          if(e.data===1){btn.dataset.i='pause';if(big)big.style.display='none';run()}
-          else if(e.data===2||e.data===0){btn.dataset.i='play';if(big)big.style.display='';stop();if(e.data===0)fill.style.width='100%'}
-          else if(e.data===3){btn.dataset.i='pause'}}}});
-  }).catch(()=>{});
-  btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePlay(vid)});
-  const big=box.querySelector('.bigplay');
-  if(big)big.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePlay(vid)});
-  sh.addEventListener('click',()=>togglePlay(vid));
-  bar.addEventListener('click',e=>{const p=YTP[vid];if(!p||!p.getDuration)return;
-    const r=bar.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),d=p.getDuration();
-    p.seekTo(d*x,true);fill.style.width=(x*100)+'%';paint()});
-}
-function initPlayers(){
-  document.querySelectorAll('.vbox').forEach(box=>{
-    const fb=box.querySelector('[data-f]');
-    if(fb&&!fb.dataset.w){fb.dataset.w='1';fb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFs(box)})}
-    if(box.dataset.yt&&!box.dataset.init){box.dataset.init='1';initYt(box)}
-  })}
 const visPanel=v=>{
   const st=subsOf(v.t);
   if(!st.length) return '<p class="mute">مفيش طلاب مشتركين معك لسه.</p>';
@@ -192,7 +90,7 @@ async function start(role,tabs,views,actions,after){
   const render=()=>{const u=user(me);
     $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="out">خروج</button>`;
     $('app').innerHTML=`<nav>${Object.entries(tabs).map(([k,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</nav>${views[tab](u)}`;
-    loadVideos();initPlayers();after&&after(u,refresh)};
+    if(typeof VideoSources !== 'undefined')VideoSources.mount();after&&after(u,refresh)};
   const refresh=async()=>{await load();render()};
   /* أزرار لا تغير بيانات السيرفر ترجع false */
   const all={

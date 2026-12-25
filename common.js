@@ -3,6 +3,15 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{
   /* الجلسة بتفضل في الذاكرة المؤقتة للتاب/التطبيق بس — أول ما يقفل، يرجع لتسجيل الدخول */
   auth:{ storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
 });
+/* اللون المختار بيتطبق أول حاجة قبل أي رسم — ويفضل محفوظ مهما حصل */
+(function(){
+  try{
+    var v=localStorage.getItem('theme');
+    if(v==='white'||v==='green'||v==='dark'){
+      document.documentElement.dataset.theme=(v==='white'?'light':v);
+    }
+  }catch(e){}
+})();
 let D = {users:[],subs:[],ratings:[],posts:[],videos:[],hidden:[],live:{},stats:{}}, me = null, tab = 'home', shown = {};
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -214,8 +223,11 @@ function themeMenu(anchor){
     if(m.contains(ev.target)||ev.target.closest('[data-a="theme"]'))return;
     m.remove();document.removeEventListener('click',h)}),0);
 }
-(function(){const t=currentTheme();if(t!=='white'){document.documentElement.dataset.theme=themeAttr(t)}})();
 
+
+/* إعادة تثبيت اللون المختار لو الصفحة رجعت من الكاش أو حصل أي تغيير */
+addEventListener('pageshow',function(){try{var v=localStorage.getItem('theme');if(v){document.documentElement.dataset.theme=(v==='white'?'light':v)}}catch(e){}});
+document.addEventListener('visibilitychange',function(){try{var v=localStorage.getItem('theme');if(v&&document.visibilityState==='visible'){document.documentElement.dataset.theme=(v==='white'?'light':v)}}catch(e){}});
 
 /* ===== تحديث إجباري: يمسح الكاش والـservice worker ويعيد التحميل (من غير ما يمسح تسجيل الدخول) ===== */
 const BUILD='20261225-51';

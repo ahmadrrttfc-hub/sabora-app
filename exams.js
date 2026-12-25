@@ -53,6 +53,7 @@ function exCard(e, admin){
     <div class="row" style="margin-top:8px">
       <button data-a="exToggle" data-id="${e.id}">${e.is_open ? 'إغلاق الامتحان' : 'فتح الامتحان'}</button>
       <button data-a="exResults" data-id="${e.id}">${res ? 'إخفاء النتايج' : 'النتايج'}</button>
+      <a class="btn" href="exam-print.html?id=${e.id}" target="_blank" rel="noopener">تصدير PDF</a>
       <button class="d" data-a="exDelete" data-id="${e.id}">${EX.del === e.id ? 'تأكيد الحذف' : 'حذف'}</button>
     </div>
     ${res ? exResTable(res) : ''}</div>`;

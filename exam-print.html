@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حصة | نتايج الامتحان</title>
+<link rel="icon" type="image/svg+xml" href="logo-icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef2f0;font-family:Cairo,Tahoma,sans-serif;color:#12211c;direction:rtl}
+  .sheet{background:#fff;max-width:820px;margin:16px auto;padding:22px 20px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #0d6b52;padding-bottom:10px;margin-bottom:14px}
+  .brand{font-weight:800;font-size:22px;color:#0d6b52}
+  .brand small{display:block;font-weight:400;font-size:12px;color:#5b6f68}
+  h1{font-size:19px;margin:0 0 4px}
+  .meta{font-size:13px;color:#4a5f58;line-height:1.7}
+  .meta b{color:#12211c;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  th,td{border:1px solid #cfdcd5;padding:7px 8px;text-align:right;vertical-align:middle}
+  th{background:#e6f2ec;font-weight:700}
+  tr{page-break-inside:avoid;break-inside:avoid}
+  thead{display:table-header-group}
+  .empty{color:#6b7d76;font-size:13px;padding:14px 0}
+  .actions{max-width:820px;margin:0 auto 10px;display:flex;gap:8px;justify-content:flex-start}
+  .btn{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:8px;padding:10px 18px;background:#0d6b52;color:#fff;cursor:pointer}
+  .btn.alt{background:#fff;color:#0d6b52;border:1px solid #0d6b52}
+  .foot{margin-top:14px;font-size:11px;color:#6b7d76;display:flex;justify-content:space-between}
+  @media print{
+    body{background:#fff}
+    .sheet{box-shadow:none;margin:0;padding:0;max-width:none;border-radius:0}
+    .actions{display:none}
+    .brand{color:#000}
+    th{background:#eef2f0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    table{font-size:12px}
+    th,td{padding:6px}
+  }
+</style>
+</head>
+<body>
+<div class="actions"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button><button class="btn alt" onclick="history.back()">رجوع</button></div>
+<div class="sheet">
+  <div class="top">
+    <div><div class="brand">حصة<small>منصة الدروس والامتحانات</small></div></div>
+    <div style="text-align:left"><h1 id="title">—</h1><div class="meta" id="meta">—</div></div>
+  </div>
+  <table id="tbl">
+    <thead><tr><th>الطالب</th><th>الدرجة</th><th>من</th><th>صح</th><th>غلط</th><th>وقت التسليم</th><th>الحالة</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="7" class="empty">جاري التحميل…</td></tr></tbody>
+  </table>
+  <div class="foot"><span id="stamp">—</span><span>حصة — sabora</span></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const id = new URLSearchParams(location.search).get('id');
+const $ = i => document.getElementById(i);
+
+(async () => {
+  try{
+    const {data:{session}} = await sb.auth.getSession();
+    if(!session){ location.replace('index.html'); return }
+    const {data:list, error:le} = await sb.rpc('exam_list');
+    if(le) throw le;
+    const exam = (list||[]).find(e => e.id === id);
+    if(!exam) throw new Error('الامتحان مش موجود');
+    $('title').textContent = exam.title;
+    $('meta').innerHTML = `<b>${esc(exam.grade)}</b> · المدرس: <b>${esc(exam.teacher_name)}</b> · مدة الحل ${exam.duration} دقيقة`;
+    const {data:rows, error:re} = await sb.rpc('exam_results', {p_exam:id});
+    if(re) throw re;
+    const done = (rows||[]).filter(r => r.submitted_at);
+    $('stamp').textContent = 'تاريخ الطباعة: ' + new Date().toLocaleString('ar-EG');
+    if(!done.length){ $('rows').innerHTML = '<tr><td colspan="7" class="empty">مفيش طالب سلّم الامتحان ده لسه.</td></tr>'; return }
+    $('rows').innerHTML = done.map(r => {
+      const tq = Number(r.total_questions||0), c = Number(r.correct||0), w = Math.max(0, tq - c);
+      return `<tr><td>${esc(r.name)}</td><td>${esc(String(r.score))}</td><td>${esc(String(r.total))}</td>
+        <td>${c}</td><td>${w}</td><td>${new Date(r.submitted_at).toLocaleString('ar-EG')}</td>
+        <td>${r.late ? 'متأخر' : 'في الوقت'}</td></tr>`;
+    }).join('');
+    setTimeout(() => window.print(), 400);
+  }catch(e){
+    $('rows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(e.message||'حصل خطأ') + '</td></tr>';
+  }
+})();
+</script>
+</body>
+</html>

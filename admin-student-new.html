@@ -2,23 +2,24 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://meet.jit.si; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حصة | إضافة طالب</title>
 <link rel="icon" type="image/svg+xml" href="logo-icon.svg">
 <link rel="icon" sizes="512x512" href="favicon-512.png">
 <link rel="apple-touch-icon" href="favicon-512.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261224-39" rel="stylesheet">
+<link href="style.css?v=20261224-40" rel="stylesheet">
 </head>
 <body>
 <header><h1 class="brand"><img src="logo-lockup-ar.svg" alt="حصة" class="brand-logo"></h1><div class="row" id="who"></div></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261224-39"></script>
-<script src="common.js?v=20261224-39"></script>
-<script src="video-sources.js?v=20261224-39"></script>
-<script src="admin-pages.js?v=20261224-39"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="config.js?v=20261224-40"></script>
+<script src="common.js?v=20261224-40"></script>
+<script src="video-sources.js?v=20261224-40"></script>
+<script src="admin-pages.js?v=20261224-40"></script>
 <script>
 mount('admin',{page:'admin-student-new.html',title:'إضافة طالب',view:()=>newPerson('student'),actions:peopleActions});
 </script>

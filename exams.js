@@ -1,5 +1,5 @@
 /* exams.js: نظام الامتحانات — المدرس بيعمل امتحان والطالب بيحله، والتصحيح جوه الداتابيز */
-const EX = {list:[], taking:null, result:null, answers:[], tick:null, qid:0, showForm:false, results:{}, del:'', open:''};
+const EX = {list:[], taking:null, result:null, answers:[], tick:null, qid:0, showForm:false, results:{}, del:'', open:'', ready:false};
 
 async function exCall(fn, args){
   const {data, error} = await sb.rpc(fn, args || {});

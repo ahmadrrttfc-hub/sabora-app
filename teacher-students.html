@@ -8,18 +8,23 @@
 <link rel="icon" type="image/svg+xml" href="logo-icon.svg">
 <link rel="icon" sizes="512x512" href="favicon-512.png">
 <link rel="apple-touch-icon" href="favicon-512.png">
+<link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" content="#0d6b52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="حصة">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261225-48" rel="stylesheet">
+<link href="style.css?v=20261225-50" rel="stylesheet">
 </head>
 <body>
 <header><h1 class="brand"><img src="logo-lockup-ar.svg" alt="حصة" class="brand-logo"></h1><div class="row" id="who"></div></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
-<script src="config.js?v=20261225-48"></script>
-<script src="common.js?v=20261225-48"></script>
-<script src="video-sources.js?v=20261225-48"></script>
-<script src="teacher-pages.js?v=20261225-48"></script>
+<script src="config.js?v=20261225-50"></script>
+<script src="common.js?v=20261225-50"></script>
+<script src="video-sources.js?v=20261225-50"></script>
+<script src="teacher-pages.js?v=20261225-50"></script>
 <script>
 mount('teacher',{page:'teacher-students.html',title:'طلابي والبث',view:tDash,actions:teacherActions});
 </script>

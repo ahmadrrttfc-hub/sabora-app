@@ -81,7 +81,7 @@ const $ = i => document.getElementById(i);
         <td>${c}</td><td>${w}</td><td>${new Date(r.submitted_at).toLocaleString('ar-EG')}</td>
         <td>${r.late ? 'متأخر' : 'في الوقت'}</td></tr>`;
     }).join('');
-    setTimeout(() => window.print(), 400);
+    if(!new URLSearchParams(location.search).get('noprint')) setTimeout(() => window.print(), 400);
   }catch(e){
     $('rows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(e.message||'حصل خطأ') + '</td></tr>';
   }

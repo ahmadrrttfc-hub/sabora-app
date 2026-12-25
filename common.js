@@ -163,13 +163,13 @@ async function mount(role,opts){
   }catch(e){toast('تعذر الاتصال بالسيرفر: '+e.message);return}
   const refresh=async()=>{await load();render()};
   const render=()=>{const u=user(me);
-    $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="theme" class="theme-btn" title="لون المنصة" aria-label="لون المنصة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.6a2.4 2.4 0 0 0 1.8-4 2.4 2.4 0 0 1 1.8-4H19a2 2 0 0 0 2-2A9 9 0 0 0 12 3z"/><circle cx="8" cy="9.5" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16" cy="9.5" r="1.1"/></svg></button><button data-a="out">خروج</button>`;
+    $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="update" class="theme-btn" title="تحديث المنصة لأحدث نسخة" aria-label="تحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V9H15"/></svg></button><button data-a="theme" class="theme-btn" title="لون المنصة" aria-label="لون المنصة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.6a2.4 2.4 0 0 0 1.8-4 2.4 2.4 0 0 1 1.8-4H19a2 2 0 0 0 2-2A9 9 0 0 0 12 3z"/><circle cx="8" cy="9.5" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16" cy="9.5" r="1.1"/></svg></button><button data-a="out">خروج</button>`;
     const bar=opts.title?`<div class="pagebar"><a class="back" href="${PAGE[role]}">رجوع →</a><h2>${esc(opts.title)}</h2></div>`:'';
     $('app').innerHTML=navHTML(curPage)+bar+opts.view(u);
     if(typeof VideoSources!=='undefined')VideoSources.mount();
     opts.after&&opts.after(u,refresh)};
   render.refresh=refresh;
-  const all={out:logout,theme:()=>themeMenu(document.querySelector('[data-a="theme"]')),...(opts.actions||{})};
+  const all={out:logout,update:()=>updateMenu(document.querySelector('[data-a="update"]')),theme:()=>themeMenu(document.querySelector('[data-a="theme"]')),...(opts.actions||{})};
   bindActions(all,render);
   render();
   const okq=new URLSearchParams(location.search).get('ok');
@@ -200,7 +200,7 @@ function themeMenu(anchor){
   if(open){open.remove();return}
   const m=document.createElement('div');
   m.id='themeMenu';m.className='theme-menu';
-  m.innerHTML=THEMES.map(([v,l])=>`<button data-theme-pick="${v}" class="${currentTheme()===v?'on':''}">${l}</button>`).join('');
+  m.innerHTML=THEMES.map(([v,l])=>`<button data-theme-pick="${v}" class="${currentTheme()===v?'on':''}">${l}</button>`).join('')+`<div class="build-stamp">نسخة ${BUILD}</div>`;
   document.body.appendChild(m);
   const r=anchor.getBoundingClientRect();
   m.style.top=Math.round(r.bottom+8)+'px';
@@ -213,6 +213,37 @@ function themeMenu(anchor){
 }
 (function(){const t=currentTheme();if(t!=='white'){document.documentElement.dataset.theme=themeAttr(t)}})();
 
+
+/* ===== تحديث إجباري: يمسح الكاش والـservice worker ويعيد التحميل (من غير ما يمسح تسجيل الدخول) ===== */
+const BUILD='20261225-51';
+async function doForceUpdate(){
+  toast('بيحدّث المنصة… استنى لحظة',8000);
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(e){}
+  try{const u=new URL(location.href);u.searchParams.set('u',Date.now());location.replace(u.toString())}
+  catch(e){location.reload()}
+}
+function updateMenu(anchor){
+  const open=document.getElementById('updateMenu');
+  if(open){open.remove();return}
+  const m=document.createElement('div');
+  m.id='updateMenu';m.className='theme-menu update-menu';
+  m.innerHTML='<div class="um-t">هيتم تحديث المنصة لأحدث نسخة.<br><span class="mute">تسجيل الدخول هيفضل زي ما هو.</span></div>'
+    +'<button class="um-go" data-update-go="1">تحديث الآن</button>'
+    +'<button data-update-cancel="1">إلغاء</button>';
+  document.body.appendChild(m);
+  const r=anchor.getBoundingClientRect();
+  m.style.top=Math.round(r.bottom+8)+'px';
+  m.style.left=Math.round(Math.min(r.left, innerWidth-m.offsetWidth-10))+'px';
+  m.addEventListener('click',e=>{
+    if(e.target.closest('[data-update-cancel]')){m.remove();return}
+    if(e.target.closest('[data-update-go]')){m.remove();doForceUpdate()}
+  });
+  setTimeout(()=>document.addEventListener('click',function h(ev){
+    if(!m.isConnected){document.removeEventListener('click',h);return}
+    if(m.contains(ev.target)||ev.target.closest('[data-a="update"]'))return;
+    m.remove();document.removeEventListener('click',h)}),0);
+}
 /* ---- PWA: مانيفست + تسجيل service worker (هيكل التطبيق فقط) ---- */
 (function(){
   try{
@@ -224,6 +255,6 @@ function themeMenu(anchor){
     if(!h.querySelector('meta[name="apple-mobile-web-app-title"]')){add('meta',{name:'apple-mobile-web-app-title',content:'حصة'});}
   }catch(e){}
   if('serviceWorker' in navigator){
-    window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});
+    window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'}).catch(function(){});});
   }
 })();

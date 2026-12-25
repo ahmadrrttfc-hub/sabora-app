@@ -1,14 +1,19 @@
 /* صفحات المدرس: طلابي والبث + فيديوهاتي + السبورة */
+let tGrade=''; /* الصف المختار في صفحة الطلاب — بيفضل محفوظ بين التحديثات */
 function tDash(u){const ap=subsOf(u.id),pd=pendingOf(u.id),all=[...ap,...pd];
   const groups=GRADES.map(g=>({g,list:all.filter(x=>(x.grade||'')===g)})).filter(x=>x.list.length);
   const noGrade=all.filter(x=>!x.grade||GRADES.indexOf(x.grade)<0);
+  if(noGrade.length)groups.push({g:'',list:noGrade});
+  const cur=groups.some(x=>x.g===tGrade)?tGrade:(groups[0]?groups[0].g:'');
   const row=x=>{const pend=pd.some(p=>p.id===x.id);const r=subRow(x.id,u.id);return `<div class="srow"><div class="row">${av(x)}<div><h3>${esc(x.name)}</h3><span class="mute">${esc(x.grade||'من غير صف')}${x.phone?' · '+esc(x.phone):''}</span></div></div><div class="row">${pend?`<span class="badge wait">مستني موافقتك</span><button class="p" data-a="approve" data-id="${x.id}">موافقة</button><button class="d" data-a="reject" data-id="${x.id}">رفض</button>`:`<label class="chk"><input type="checkbox" data-a="access" data-id="${x.id}" ${r.va?'checked':''}> <span>${r.va?'الفيديوهات مفتوحة':'مفتوح للفيديوهات؟'}</span></label><span class="badge ${r.va?'ok':'wait'}">${r.va?'✓ يشوف الفيديوهات':'مش شايف الفيديوهات'}</span><button class="d" data-a="reject" data-id="${x.id}">إزالة</button>`}</div></div>`};
-  const block=(title,list)=>list.length?`<div class="card"><h2>${esc(title)} <span class="mute">· ${list.length} طالب</span></h2>${list.map(row).join('')}</div>`:'';
-  return `<div class="card"><div class="num">${ap.length}</div>طالب مشترك معك · ${rtxt(u.id)}${pd.length?`<p><span class="badge wait">${pd.length} طلب مستني موافقتك</span></p>`:''}<p class="mute">${ap.map(x=>esc(x.name)).join('، ')||'مفيش طلاب لسه'}</p></div>
-${pd.length?block('طلبات جديدة',pd):''}
-${groups.map(x=>block(x.g,x.list.filter(s=>!pd.some(p=>p.id===s.id)))).join('')}
-${block('من غير صف',noGrade.filter(s=>!pd.some(p=>p.id===s.id)))}
+  const gradeBtns=groups.map(x=>{const pend=x.list.filter(s=>pd.some(p=>p.id===s.id)).length;
+    return `<button class="gbtn ${x.g===cur?'on':''}" data-a="pickGrade" data-g="${esc(x.g)}"><span class="gname">${esc(x.g||'من غير صف')}</span><span class="gc">${x.list.length} طالب${pend?` · <b>${pend} طلب</b>`:''}</span></button>`}).join('');
+  const sel=groups.find(x=>x.g===cur);
+  return `<div class="card"><div class="num">${ap.length}</div>طالب مشترك معك · ${rtxt(u.id)}${pd.length?`<p><span class="badge wait">${pd.length} طلب مستني موافقتك</span></p>`:''}</div>
+<div class="card"><h2>الطلاب حسب الصف</h2>${groups.length?`<div class="gbtns">${gradeBtns}</div>`:'<p class="mute">مفيش طلاب لسه.</p>'}</div>
+${sel?`<div class="card"><h2>${esc(sel.g||'من غير صف')} <span class="mute">· ${sel.list.length} طالب</span></h2>${sel.list.map(row).join('')}</div>`:''}
 <div class="card"><h2>البث المباشر</h2>${D.live[u.id]?`${liveLink(u.id)}<p class="mute">افتح الرابط وابدأ الغرفة. لمشاركة السبورة اختر «مشاركة الشاشة» داخل البث ثم تبويب المنصة.</p><button class="d" data-a="live">إنهاء البث</button>`:'<p class="mute">يظهر رابط البث لطلابك المشتركين.</p><button class="p" data-a="live">بدء بث مباشر</button>'}</div>`}
+
 function tVideos(u){const l=D.videos.filter(v=>v.t===u.id);
 return `<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="teacher-video-upload.html">+ رفع فيديو</a><a class="btn" href="teacher-video-link.html">+ إضافة فيديو بلينك</a><span class="mute">${l.length} فيديو</span></div>
 ${vids(u.id,{del:true})}`}
@@ -49,6 +54,7 @@ c.onpointerup=c.onpointercancel=()=>{if(down){down=false;boardData=c.toDataURL()
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await createImageBitmap(f),s=Math.min(900/b.width,600/b.height,1);snap();x.drawImage(b,(1280-b.width*s)/2,(720-b.height*s)/2,b.width*s,b.height*s);boardData=c.toDataURL()}catch(z){toast('تعذر قراءة الصورة')}e.target.value=''}}
 
 const teacherActions={
+pickGrade:({g})=>{tGrade=g===undefined?'':g},
 approve:async({id})=>{await ok(sb.from('subscriptions').update({status:'approved'}).match({student_id:id,teacher_id:me}))},
 access:async({id},u,render)=>{const r=subRow(id,me);await ok(sb.from('subscriptions').update({video_access:!r.va}).match({student_id:id,teacher_id:me}))},
 reject:async({id})=>{await ok(sb.from('subscriptions').delete().match({student_id:id,teacher_id:me}))},

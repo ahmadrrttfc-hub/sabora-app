@@ -1,9 +1,9 @@
 /* حصة — service worker: يخزن هيكل التطبيق فقط (HTML/CSS/JS/أيقونات).
    لا يخزن أبدًا أي طلب لقاعدة البيانات أو تسجيل الدخول. */
-const VER = 'hessa-shell-v20261225-49';
+const VER = 'hessa-shell-v20261225-51';
 const SHELL = ['./', './index.html', './style.css', './config.js', './common.js',
   './video-sources.js', './logo-icon.svg', './logo-lockup-ar.svg', './favicon-512.png',
-  './pwa-192.png', './pwa-512.png', './app.webmanifest'];
+  './icon-192.png', './icon-512.png', './manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
   // الشبكة الأول (عشان أي تحديث يوصل فورًا)، والكاش بديل بس لو النت قطع
   e.respondWith((async () => {
     try {
-      const res = await fetch(req);
+      const res = await fetch(req, { cache: 'no-store' });
       if (res && res.status === 200 && res.type === 'basic') {
         const cp = res.clone();
         caches.open(VER).then(c => c.put(req, cp)).catch(() => {});

@@ -176,7 +176,7 @@ async function mount(role,opts){
   const refresh=async()=>{await load();render()};
   const render=()=>{const u=user(me);
     $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="update" class="theme-btn" title="تحديث المنصة لأحدث نسخة" aria-label="تحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V9H15"/></svg></button><button data-a="theme" class="theme-btn" title="لون المنصة" aria-label="لون المنصة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.6a2.4 2.4 0 0 0 1.8-4 2.4 2.4 0 0 1 1.8-4H19a2 2 0 0 0 2-2A9 9 0 0 0 12 3z"/><circle cx="8" cy="9.5" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16" cy="9.5" r="1.1"/></svg></button><button data-a="out">خروج</button>`;
-    const bar=opts.title?`<div class="pagebar"><a class="back" href="${PAGE[role]}">رجوع →</a><h2>${esc(opts.title)}</h2></div>`:'';
+    const bar=opts.title?`<div class="pagebar"><a class="back" href="${opts.back||PAGE[role]}">رجوع →</a><h2>${esc(opts.title)}</h2></div>`:'';
     $('app').innerHTML=navHTML(curPage)+bar+opts.view(u);
     if(typeof VideoSources!=='undefined')VideoSources.mount();
     opts.after&&opts.after(u,refresh)};

@@ -1,0 +1,193 @@
+/* exams.js: نظام الامتحانات — المدرس بيعمل امتحان والطالب بيحله، والتصحيح جوه الداتابيز */
+const EX = {list:[], taking:null, result:null, answers:[], tick:null, qid:0, showForm:false, results:{}, del:'', open:''};
+
+async function exCall(fn, args){
+  const {data, error} = await sb.rpc(fn, args || {});
+  if(error) throw new Error(arErr(error.message));
+  return data;
+}
+async function exLoad(){ EX.list = (await exCall('exam_list')) || []; }
+const exG = sel => GRADES.map(g => `<option${g === sel ? ' selected' : ''}>${esc(g)}</option>`).join('');
+const exStop = () => { if(EX.tick){ clearInterval(EX.tick); EX.tick = null } };
+
+/* ================= المدرس ================= */
+function exQCard(){
+  const id = 'q' + (++EX.qid);
+  const d = document.createElement('div');
+  d.className = 'card qcard';
+  d.dataset.q = id;
+  d.innerHTML = `<label>نص السؤال</label><textarea class="qtext" rows="2" placeholder="مثال: ناتج ٢ + ٣ يساوي كام؟"></textarea>
+    <div class="qopts">${exOptRow(id, 0)}${exOptRow(id, 1)}</div>
+    <div class="row" style="margin-top:6px"><button type="button" class="fsbtn" data-a="exAddOpt" data-g="${id}">+ اختيار</button>
+    <label class="chk" style="margin:0"><span>الدرجة</span></label><input type="number" class="qpts" value="1" min="0.5" step="0.5" style="width:90px">
+    <button type="button" class="d" data-a="exDelQ" data-q="${id}">حذف السؤال</button></div>`;
+  return d;
+}
+function exOptRow(group, i){
+  return `<div class="row qoptrow"><input type="radio" name="${group}" ${i === 0 ? 'checked' : ''} aria-label="الإجابة الصحيحة"><input type="text" class="qopt" placeholder="الاختيار ${i + 1}"></div>`;
+}
+function exForm(){
+  return `<div class="card" id="exForm"><h2>امتحان جديد</h2>
+  <div class="stack two">
+    <div class="field wide"><label for="exTitle">عنوان الامتحان</label><input id="exTitle" placeholder="مثال: امتحان الجبر — الوحدة الأولى"></div>
+    <div class="field"><label for="exGrade">الصف الدراسي</label><select id="exGrade"><option value="">اختر الصف</option>${exG('')}</select><span class="hint">الامتحان هيظهر لطلاب الصف ده المشتركين معك واللي مفتوحلهم الفيديوهات.</span></div>
+    <div class="field"><label for="exDuration">المدة بالدقايق</label><input id="exDuration" type="number" value="15" min="1" max="300"></div>
+    <div class="field wide"><label class="chk"><input id="exShow" type="checkbox" checked> <span>إظهار الإجابات الصحيحة للطالب بعد التسليم</span></label></div>
+  </div>
+  <p class="mute">علّم الدايرة اللي جنب الإجابة الصحيحة في كل سؤال.</p>
+  <div id="exQs"></div>
+  <p class="err" id="exErr" role="alert"></p>
+  <div class="row"><button type="button" class="fsbtn" data-a="exAddQ">+ سؤال جديد</button><button type="button" class="p" data-a="exSave">نشر الامتحان</button><button type="button" data-a="exCancel">إلغاء</button></div>
+  </div>`;
+}
+function exCard(e, admin){
+  const res = EX.results[e.id];
+  const badge = e.is_open ? '<span class="badge ok">مفتوح</span>' : '<span class="badge wait">مقفول</span>';
+  const mine = e.mine && e.mine.submitted_at ? `<div class="mute">نتيجتك: ${esc(String(e.mine.score))} من ${esc(String(e.mine.total))}${e.mine.late ? ' (متأخر)' : ''}</div>` : '';
+  return `<div class="card"><div class="row between"><div><h3>${esc(e.title)}</h3>
+    <span class="mute">${esc(e.grade)} · ${e.duration} دقيقة · ${e.questions} سؤال · ${e.attempts} تسليم${admin ? ' · ' + esc(e.teacher_name) : ''}</span></div>${badge}</div>
+    ${mine}
+    <div class="row" style="margin-top:8px">
+      <button data-a="exToggle" data-id="${e.id}">${e.is_open ? 'إغلاق الامتحان' : 'فتح الامتحان'}</button>
+      <button data-a="exResults" data-id="${e.id}">${res ? 'إخفاء النتايج' : 'النتايج'}</button>
+      <button class="d" data-a="exDelete" data-id="${e.id}">${EX.del === e.id ? 'تأكيد الحذف' : 'حذف'}</button>
+    </div>
+    ${res ? exResTable(res) : ''}</div>`;
+}
+function exResTable(rows){
+  if(!rows.length) return '<p class="mute">مفيش طالب سلّم الامتحان ده لسه.</p>';
+  return `<table class="exres"><tr><th>الطالب</th><th>الدرجة</th><th>الوقت</th></tr>${rows.map(r => `<tr>
+    <td data-label="الطالب">${esc(r.name)}</td>
+    <td data-label="الدرجة">${r.submitted_at ? `${esc(String(r.score))} من ${esc(String(r.total))}${r.late ? ' <span class="badge wait">متأخر</span>' : ''}` : '<span class="mute">بيحل دلوقتي</span>'}</td>
+    <td class="mute" data-label="الوقت">${r.submitted_at ? new Date(r.submitted_at).toLocaleString('ar-EG') : '—'}</td></tr>`).join('')}</table>`;
+}
+function examTeacher(u){
+  exStop();
+  const l = EX.list;
+  return `<div class="row" style="margin-bottom:var(--sp-4)"><button class="p" data-a="exNew">+ امتحان جديد</button><span class="mute">${l.length} امتحان</span></div>
+  ${EX.showForm ? exForm() : ''}
+  ${l.length ? l.map(e => exCard(e, false)).join('') : '<p class="mute">مفيش امتحانات بعد. اضغط «+ امتحان جديد».</p>'}`;
+}
+function examAdmin(u){
+  exStop();
+  const l = EX.list;
+  return `<div class="card"><div class="num">${l.length}</div>امتحان على المنصة</div>
+  ${l.length ? l.map(e => exCard(e, true)).join('') : '<p class="mute">مفيش امتحانات على المنصة بعد.</p>'}`;
+}
+
+/* ================= الطالب ================= */
+function examStudent(u){
+  exStop();
+  if(EX.taking) return exTakeView();
+  const l = EX.list;
+  return `<div class="card"><h2>امتحاناتي</h2><p class="mute">بتظهر هنا امتحانات المدرسين اللي مشترك معهم في نفس صفك.</p></div>
+  ${l.length ? l.map(e => {
+    const m = e.mine;
+    const done = m && m.submitted_at;
+    return `<div class="card"><div class="row between"><div><h3>${esc(e.title)}</h3>
+      <span class="mute">${esc(e.teacher_name)} · ${esc(e.grade)} · ${e.duration} دقيقة · ${e.questions} سؤال</span></div>
+      ${done ? `<span class="badge ok">${esc(String(m.score))} من ${esc(String(m.total))}</span>` : e.is_open ? '<span class="badge ok">متاح</span>' : '<span class="badge wait">مقفول</span>'}</div>
+      <div class="row" style="margin-top:8px">
+        ${done ? `<button data-a="exView" data-id="${e.id}">النتيجة</button>` : m ? `<button class="p" data-a="exStart" data-id="${e.id}">كمّل الامتحان</button>` : e.is_open ? `<button class="p" data-a="exStart" data-id="${e.id}">ابدأ الامتحان</button>` : ''}
+      </div></div>`;
+  }).join('') : '<p class="mute">مفيش امتحانات متاحة لك دلوقتي.</p>'}`;
+}
+function exTakeView(){
+  const d = EX.taking;
+  return `<div class="card"><div class="row between"><h2>${esc(d.title)}</h2><strong id="exTimer" style="font-variant-numeric:tabular-nums">—</strong></div>
+    <p class="mute">الوقت بيتحسب من السيرفر — أول ما تبدأ مبيتوقفش.</p></div>
+  ${d.questions.map((q, i) => `<div class="card"><h3>${i + 1}. ${esc(q.text)} <span class="mute">(${esc(String(q.points))} درجة)</span></h3>
+    ${q.options.map((o, j) => `<label class="chk qoptrow"><input type="radio" name="a${i}" ${EX.answers[i] === j ? 'checked' : ''} onchange="exPick(${i},${j})"> <span>${esc(o)}</span></label>`).join('')}</div>`).join('')}
+  <div class="row"><button class="p" data-a="exSubmit">تسليم الامتحان</button><span class="mute" id="exCnt"></span></div>`;
+}
+function exResultView(){
+  const r = EX.result, p = r.total ? Math.round(r.score / r.total * 100) : 0;
+  return `<div class="card"><h2>نتيجتك</h2><div class="num">${esc(String(r.score))} من ${esc(String(r.total))}</div>
+    <p>${p}%${r.late ? ' · <span class="badge wait">تسليم بعد الوقت</span>' : ''}</p>
+    ${r.review ? r.review.map((q, i) => {
+      const right = q.chosen === q.correct;
+      return `<div class="card"><strong>${i + 1}. ${esc(q.text)}</strong>
+        <p class="${right ? 'ok' : 'bad'}">إجابتك: ${q.chosen === null || q.chosen === undefined ? 'مفيش' : esc(q.options[q.chosen] || '')}</p>
+        ${right ? '' : `<p>الإجابة الصحيحة: ${esc(q.options[q.correct] || '')}</p>`}</div>`;
+    }).join('') : ''}
+    <div class="row"><button data-a="exBack">رجوع للامتحانات</button></div></div>`;
+}
+function exPick(i, j){ EX.answers[i] = j }
+
+function exTimerStart(){
+  exStop();
+  const end = new Date(EX.taking.ends_at).getTime();
+  const upd = () => {
+    const box = $('exTimer'); if(!box) return exStop();
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    box.textContent = `الوقت المتبقي ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    if(!left){ exStop(); toast('انتهى الوقت — جاري التسليم', 8000); exSend(true) }
+  };
+  upd(); EX.tick = setInterval(upd, 1000);
+}
+
+async function exSend(auto){
+  if(EX.busy) return;
+  const d = EX.taking; if(!d) return;
+  if(!auto){
+    const empty = d.questions.filter((q, i) => EX.answers[i] === undefined || EX.answers[i] === null).length;
+    if(!confirm(empty ? `فيه ${empty} سؤال بدون إجابة. تسلّم برضه؟` : 'تسلّم الامتحان؟ مش هتقدر تعدّل بعد كده.')) return;
+  }
+  EX.busy = true;
+  try{
+    const ans = d.questions.map((q, i) => (EX.answers[i] === undefined ? null : EX.answers[i]));
+    const res = await exCall('exam_submit', {p_exam: d.id, p_answers: ans});
+    EX.result = res; EX.taking = null; EX.answers = []; exStop();
+    await exLoad(); render();
+  }catch(e){ toast('لم يتم التسليم: ' + e.message, 9000) }
+  finally{ EX.busy = false }
+}
+
+const examActions = {
+  exNew: () => { EX.showForm = !EX.showForm; EX.qid = 0; setTimeout(() => {
+      const box = $('exQs'); if(box && !box.children.length) box.append(exQCard());
+    }, 0) },
+  exCancel: () => { EX.showForm = false },
+  exAddQ: () => { const box = $('exQs'); if(box) box.append(exQCard()); return false },
+  exAddOpt: ({g}) => {
+    const row = document.querySelector(`input[name="${g}"]`).closest('.qopts');
+    if(row.children.length >= 6){ toast('أقصى ٦ اختيارات'); return false }
+    row.insertAdjacentHTML('beforeend', exOptRow(g, row.children.length)); return false },
+  exDelQ: ({q}) => { const c = document.querySelector(`.qcard[data-q="${q}"]`); if(c) c.remove(); return false },
+  exSave: async () => {
+    const err = $('exErr'); if(err) err.textContent = '';
+    const title = $('exTitle').value.trim(), grade = $('exGrade').value, duration = +$('exDuration').value;
+    const qs = [...document.querySelectorAll('.qcard')].map(c => ({
+      text: c.querySelector('.qtext').value.trim(),
+      options: [...c.querySelectorAll('.qopt')].map(i => i.value.trim()),
+      correct: [...c.querySelectorAll('input[type=radio]')].findIndex(r => r.checked),
+      points: +c.querySelector('.qpts').value
+    }));
+    if(!title){ if(err) err.textContent = 'اكتب عنوان الامتحان'; return false }
+    if(!grade){ if(err) err.textContent = 'اختار الصف الدراسي'; return false }
+    if(!qs.length){ if(err) err.textContent = 'أضف سؤال واحد على الأقل'; return false }
+    try{
+      await exCall('exam_save', {p_title: title, p_grade: grade, p_duration: duration,
+        p_show_answers: !!$('exShow').checked, p_questions: qs});
+      EX.showForm = false; EX.qid = 0;
+      toast('تم نشر الامتحان', 6000);
+    }catch(e){ if(err) err.textContent = e.message; return false }
+  },
+  exToggle: async ({id}) => { await exCall('exam_toggle', {p_exam: id}); await exLoad() },
+  exResults: async ({id}) => {
+    if(EX.results[id]){ delete EX.results[id]; return }
+    EX.results[id] = await exCall('exam_results', {p_exam: id}) },
+  exDelete: async ({id}) => {
+    if(EX.del !== id){ EX.del = id; return }
+    EX.del = '';
+    if(!confirm('حذف الامتحان وكل نتايجه؟ مفيش رجوع.')) return false;
+    await exCall('exam_delete', {p_exam: id}); await exLoad() },
+  exStart: async ({id}) => {
+    const d = await exCall('exam_open', {p_exam: id});
+    if(d.submitted_at){ EX.result = d; EX.taking = null }
+    else { EX.taking = d; EX.answers = [] }
+  },
+  exView: async ({id}) => { const d = await exCall('exam_open', {p_exam: id}); if(d.submitted_at){ EX.result = d } else { EX.taking = d; EX.answers = [] } },
+  exSubmit: async () => { await exSend(false); return false },
+  exBack: () => { EX.result = null; EX.taking = null; exStop() }
+};

@@ -366,3 +366,10 @@ h1.brand::before{display:none}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
 .srow:last-child{border-bottom:0}
 .srow .row{gap:8px}
+
+/* ===== نظام الامتحانات ===== */
+.exres{margin-top:var(--sp-3)}
+.qcard .qoptrow{margin-top:6px}
+.qcard .qoptrow input[type=radio]{width:20px;height:20px;flex:0 0 auto;accent-color:var(--brand)}
+.qcard .qoptrow input[type=text]{flex:1 1 auto;min-width:0}
+#exTimer{color:var(--brand);font-weight:800}

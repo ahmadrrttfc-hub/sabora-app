@@ -171,3 +171,18 @@ const postActions={
     location.href=PAGE[curRole]+'?ok=post';return false},
   delPost:async({id})=>{await ok(sb.from('posts').delete().eq('id',id))}
 };
+
+/* ---- PWA: مانيفست + تسجيل service worker (هيكل التطبيق فقط) ---- */
+(function(){
+  try{
+    var h=document.head;
+    function add(tag,attrs){var el=document.createElement(tag);for(var k in attrs){el.setAttribute(k,attrs[k]);}h.appendChild(el);return el;}
+    if(!h.querySelector('link[rel="manifest"]')){add('link',{rel:'manifest',href:'app.webmanifest'});}
+    if(!h.querySelector('meta[name="theme-color"]')){add('meta',{name:'theme-color',content:'#0d6b52'});}
+    if(!h.querySelector('meta[name="apple-mobile-web-app-capable"]')){add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});}
+    if(!h.querySelector('meta[name="apple-mobile-web-app-title"]')){add('meta',{name:'apple-mobile-web-app-title',content:'حصة'});}
+  }catch(e){}
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});
+  }
+})();

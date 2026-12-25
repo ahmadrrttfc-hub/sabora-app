@@ -425,3 +425,15 @@ nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(13,107,82,.07);co
 .update-menu .um-go:hover{background:var(--brand-strong);color:#fff}
 .update-menu button::before{display:none}
 .update-menu button{justify-content:center}
+
+/* ===== أزرار الصفوف في صفحة طلاب المدرس ===== */
+.gbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.gbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:14px;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;font-weight:800;
+  font-size:var(--fs-sm);cursor:pointer;min-width:132px;text-align:right;line-height:1.35}
+.gbtn .gc{font-weight:600;font-size:var(--fs-xs,12px);color:var(--ink-3)}
+.gbtn .gc b{color:var(--brand)}
+.gbtn:hover{border-color:var(--brand)}
+.gbtn.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+.gbtn.on .gc{color:var(--brand)}
+@media (max-width:560px){.gbtn{flex:1 1 calc(50% - 4px);min-width:0}}

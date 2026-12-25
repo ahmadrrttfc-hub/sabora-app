@@ -77,6 +77,7 @@ function examAdmin(u){
 function examStudent(u){
   exStop();
   if(EX.taking) return exTakeView();
+  if(EX.result) return exResultView();
   const l = EX.list;
   return `<div class="card"><h2>امتحاناتي</h2><p class="mute">بتظهر هنا امتحانات المدرسين اللي مشترك معهم في نفس صفك.</p></div>
   ${l.length ? l.map(e => {
@@ -137,7 +138,8 @@ async function exSend(auto){
     const ans = d.questions.map((q, i) => (EX.answers[i] === undefined ? null : EX.answers[i]));
     const res = await exCall('exam_submit', {p_exam: d.id, p_answers: ans});
     EX.result = res; EX.taking = null; EX.answers = []; exStop();
-    await exLoad(); render();
+    toast(`تم التسليم — ${res.score} من ${res.total}`, 6000);
+    setTimeout(() => location.reload(), 900);
   }catch(e){ toast('لم يتم التسليم: ' + e.message, 9000) }
   finally{ EX.busy = false }
 }

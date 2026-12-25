@@ -5,7 +5,9 @@ const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const user = id => D.users.find(u => u.id === id);
 const by = r => D.users.filter(u => u.role === r);
-const subsOf = t => D.subs.filter(x => x.t === t).map(x => user(x.s)).filter(Boolean);
+const subsOf = t => D.subs.filter(x => x.t === t && x.st === 'approved').map(x => user(x.s)).filter(Boolean);
+const pendingOf = t => D.subs.filter(x => x.t === t && x.st === 'pending').map(x => user(x.s)).filter(Boolean);
+const subState = (s,t) => (D.subs.find(x => x.s === s && x.t === t) || {}).st || '';
 const count = t => D.stats[t]?.subs ?? 0;
 const rate = t => ({n: D.stats[t]?.votes ?? 0, avg: D.stats[t]?.avg ?? 0});
 const GRADES = ['الصف الرابع الابتدائي','الصف الخامس الابتدائي','الصف السادس الابتدائي',
@@ -54,7 +56,7 @@ async function load(){
     ok(sb.from('video_hidden').select('*'))]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
   D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:x.phone,alt_phone:x.alt_phone,grade:x.grade})),
-    subs:s.map(x=>({s:x.student_id,t:x.teacher_id})),
+    subs:s.map(x=>({s:x.student_id,t:x.teacher_id,st:x.status||'approved',at:x.created_at})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),
     videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||'',vertical:!!x.vertical,grade:x.grade||''})),
@@ -72,7 +74,8 @@ const visPanel=v=>{
   const hid=new Set(D.hidden.filter(h=>h.v===v.id).map(h=>h.s));
   if(shown.vis!==v.id) return `<button data-a="vis" data-id="${v.id}">الظهور للطلاب · ${st.length-hid.size} من ${st.length}</button>`;
   return `<div class="vis"><p class="mute">شيل العلامة من أي طالب عايز تخفي عنه الفيديو، وارجّعها لما تحب.</p>${st.map(s=>`<label class="chk"><input type="checkbox" data-a="toggleVis" data-id="${v.id}" data-s="${s.id}" ${hid.has(s.id)?'':'checked'}> <span>${esc(s.name)}</span></label>`).join('')}</div>`};
-const vids=(t,opts)=>{opts=opts||{};const l=D.videos.filter(v=>v.t===t);return l.length?`<div class="grid vgrid">${l.map(v=>`<div class="card">${player(v)}<div class="row between"><h3>${esc(v.title)}</h3><div class="row"><button class="fsbtn" data-fs="${v.id}" title="تكبير الفيديو" aria-label="تكبير الفيديو"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> تكبير</button>${opts.del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div></div>${opts.del?`<div class="mute">${v.src==='file'?'فيديو مرفوع':'لينك '+(v.src==='drive'?'درايف':'يوتيوب')}${v.grade?' · '+esc(v.grade):' · من غير صف'}</div>${opts.del?`<div class="row" style="margin-top:8px"><button class="fsbtn" data-a="setVert" data-id="${v.id}" data-v="${v.vertical?'0':'1'}">${v.vertical?'تحويل لعريض':'تحويل لعمودي'}</button><select data-a="setGrade" data-id="${v.id}" style="width:auto"><option value="">من غير صف</option>${gradeOpts(v.grade)}</select></div>`:''}${visPanel(v)}`:''}</div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
+const vids=(t,opts)=>{opts=opts||{};let l=D.videos.filter(v=>v.t===t);
+  if(opts.grade!==undefined) l=l.filter(v=>v.grade&&v.grade===opts.grade);return l.length?`<div class="grid vgrid">${l.map(v=>`<div class="card">${player(v)}<div class="row between"><h3>${esc(v.title)}</h3><div class="row"><button class="fsbtn" data-fs="${v.id}" title="تكبير الفيديو" aria-label="تكبير الفيديو"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> تكبير</button>${opts.del?`<button class="d" data-a="delVideo" data-id="${v.id}">${shown.del===v.id?'تأكيد الحذف':'حذف'}</button>`:''}</div></div>${opts.del?`<div class="mute">${v.src==='file'?'فيديو مرفوع':'لينك '+(v.src==='drive'?'درايف':'يوتيوب')}${v.grade?' · '+esc(v.grade):' · من غير صف'}</div>${opts.del?`<div class="row" style="margin-top:8px"><button class="fsbtn" data-a="setVert" data-id="${v.id}" data-v="${v.vertical?'0':'1'}">${v.vertical?'تحويل لعريض':'تحويل لعمودي'}</button><select data-a="setGrade" data-id="${v.id}" style="width:auto"><option value="">من غير صف</option>${gradeOpts(v.grade)}</select></div>`:''}${visPanel(v)}`:''}</div>`).join('')}</div>`:'<p class="mute">لا توجد فيديوهات بعد.</p>'};
 const liveLink=t=>D.live[t]?`<p><span class="live">● بث مباشر الآن</span> <a href="https://meet.jit.si/${esc(D.live[t])}" target="_blank" rel="noopener">انضم للبث</a></p>`:'';
 const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} تقييم)`:'لا يوجد تقييم بعد'};
 

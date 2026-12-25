@@ -1,5 +1,13 @@
 /* صفحات المدرس: طلابي والبث + فيديوهاتي + السبورة */
-function tDash(u){const s=subsOf(u.id);return`<div class="card"><div class="num">${s.length}</div>طالب مشترك معك · ${rtxt(u.id)}<p class="mute">${s.map(x=>esc(x.name)).join('، ')}</p></div>
+function tDash(u){const ap=subsOf(u.id),pd=pendingOf(u.id),all=[...ap,...pd];
+  const groups=GRADES.map(g=>({g,list:all.filter(x=>(x.grade||'')===g)})).filter(x=>x.list.length);
+  const noGrade=all.filter(x=>!x.grade||GRADES.indexOf(x.grade)<0);
+  const row=x=>{const pend=pd.some(p=>p.id===x.id);return `<div class="srow"><div class="row">${av(x)}<div><h3>${esc(x.name)}</h3><span class="mute">${esc(x.grade||'من غير صف')}${x.phone?' · '+esc(x.phone):''}</span></div></div><div class="row">${pend?'<span class="badge wait">مستني موافقتك</span><button class="p" data-a="approve" data-id="'+x.id+'">موافقة</button><button class="d" data-a="reject" data-id="'+x.id+'">رفض</button>':'<span class="badge ok">مشترك</span><button class="d" data-a="reject" data-id="'+x.id+'">إزالة</button>'}</div></div>`};
+  const block=(title,list)=>list.length?`<div class="card"><h2>${esc(title)} <span class="mute">· ${list.length} طالب</span></h2>${list.map(row).join('')}</div>`:'';
+  return `<div class="card"><div class="num">${ap.length}</div>طالب مشترك معك · ${rtxt(u.id)}${pd.length?`<p><span class="badge wait">${pd.length} طلب مستني موافقتك</span></p>`:''}<p class="mute">${ap.map(x=>esc(x.name)).join('، ')||'مفيش طلاب لسه'}</p></div>
+${pd.length?block('طلبات جديدة',pd):''}
+${groups.map(x=>block(x.g,x.list.filter(s=>!pd.some(p=>p.id===s.id)))).join('')}
+${block('من غير صف',noGrade.filter(s=>!pd.some(p=>p.id===s.id)))}
 <div class="card"><h2>البث المباشر</h2>${D.live[u.id]?`${liveLink(u.id)}<p class="mute">افتح الرابط وابدأ الغرفة. لمشاركة السبورة اختر «مشاركة الشاشة» داخل البث ثم تبويب المنصة.</p><button class="d" data-a="live">إنهاء البث</button>`:'<p class="mute">يظهر رابط البث لطلابك المشتركين.</p><button class="p" data-a="live">بدء بث مباشر</button>'}</div>`}
 function tVideos(u){const l=D.videos.filter(v=>v.t===u.id);
 return `<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="teacher-video-upload.html">+ رفع فيديو</a><a class="btn" href="teacher-video-link.html">+ إضافة فيديو بلينك</a><span class="mute">${l.length} فيديو</span></div>
@@ -41,6 +49,8 @@ c.onpointerup=c.onpointercancel=()=>{if(down){down=false;boardData=c.toDataURL()
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await createImageBitmap(f),s=Math.min(900/b.width,600/b.height,1);snap();x.drawImage(b,(1280-b.width*s)/2,(720-b.height*s)/2,b.width*s,b.height*s);boardData=c.toDataURL()}catch(z){toast('تعذر قراءة الصورة')}e.target.value=''}}
 
 const teacherActions={
+approve:async({id})=>{await ok(sb.from('subscriptions').update({status:'approved'}).match({student_id:id,teacher_id:me}))},
+reject:async({id})=>{await ok(sb.from('subscriptions').delete().match({student_id:id,teacher_id:me}))},
 live:async()=>{if(D.live[me])await ok(sb.from('live').delete().eq('teacher_id',me));
   else await ok(sb.from('live').upsert({teacher_id:me,room:'sabora-'+crypto.randomUUID().replace(/-/g,'')}))},
 upload:async()=>{const f=$('vFile').files[0],title=$('vTitle').value.trim(),grade=$('vGrade').value;

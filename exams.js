@@ -11,22 +11,20 @@ const exG = sel => GRADES.map(g => `<option${g === sel ? ' selected' : ''}>${esc
 const exStop = () => { if(EX.tick){ clearInterval(EX.tick); EX.tick = null } };
 
 /* ================= المدرس ================= */
-function exQCard(){
-  const id = 'q' + (++EX.qid);
-  const d = document.createElement('div');
-  d.className = 'card qcard';
-  d.dataset.q = id;
-  d.innerHTML = `<label>نص السؤال</label><textarea class="qtext" rows="2" placeholder="مثال: ناتج ٢ + ٣ يساوي كام؟"></textarea>
-    <div class="qopts">${exOptRow(id, 0)}${exOptRow(id, 1)}</div>
-    <div class="row" style="margin-top:6px"><button type="button" class="fsbtn" data-a="exAddOpt" data-g="${id}">+ اختيار</button>
-    <label class="chk" style="margin:0"><span>الدرجة</span></label><input type="number" class="qpts" value="1" min="0.5" step="0.5" style="width:90px">
-    <button type="button" class="d" data-a="exDelQ" data-q="${id}">حذف السؤال</button></div>`;
-  return d;
-}
-function exOptRow(group, i){
+function exOptRowHTML(group, i){
   return `<div class="row qoptrow"><input type="radio" name="${group}" ${i === 0 ? 'checked' : ''} aria-label="الإجابة الصحيحة"><input type="text" class="qopt" placeholder="الاختيار ${i + 1}"></div>`;
 }
+function exQCardHTML(){
+  const id = 'q' + (++EX.qid);
+  return `<div class="card qcard" data-q="${id}">
+    <label>نص السؤال</label><textarea class="qtext" rows="2" placeholder="مثال: ناتج ٢ + ٣ يساوي كام؟"></textarea>
+    <div class="qopts">${exOptRowHTML(id, 0)}${exOptRowHTML(id, 1)}</div>
+    <div class="row" style="margin-top:6px"><button type="button" class="fsbtn" data-a="exAddOpt" data-g="${id}">+ اختيار</button>
+    <label class="chk" style="margin:0"><span>الدرجة</span></label><input type="number" class="qpts" value="1" min="0.5" step="0.5" style="width:90px">
+    <button type="button" class="d" data-a="exDelQ" data-q="${id}">حذف السؤال</button></div></div>`;
+}
 function exForm(){
+  EX.qid = 0;
   return `<div class="card" id="exForm"><h2>امتحان جديد</h2>
   <div class="stack two">
     <div class="field wide"><label for="exTitle">عنوان الامتحان</label><input id="exTitle" placeholder="مثال: امتحان الجبر — الوحدة الأولى"></div>
@@ -35,7 +33,7 @@ function exForm(){
     <div class="field wide"><label class="chk"><input id="exShow" type="checkbox" checked> <span>إظهار الإجابات الصحيحة للطالب بعد التسليم</span></label></div>
   </div>
   <p class="mute">علّم الدايرة اللي جنب الإجابة الصحيحة في كل سؤال.</p>
-  <div id="exQs"></div>
+  <div id="exQs">${exQCardHTML()}</div>
   <p class="err" id="exErr" role="alert"></p>
   <div class="row"><button type="button" class="fsbtn" data-a="exAddQ">+ سؤال جديد</button><button type="button" class="p" data-a="exSave">نشر الامتحان</button><button type="button" data-a="exCancel">إلغاء</button></div>
   </div>`;
@@ -94,6 +92,7 @@ function examStudent(u){
 }
 function exTakeView(){
   const d = EX.taking;
+  if(!EX.tick) setTimeout(exTimerStart, 60);
   return `<div class="card"><div class="row between"><h2>${esc(d.title)}</h2><strong id="exTimer" style="font-variant-numeric:tabular-nums">—</strong></div>
     <p class="mute">الوقت بيتحسب من السيرفر — أول ما تبدأ مبيتوقفش.</p></div>
   ${d.questions.map((q, i) => `<div class="card"><h3>${i + 1}. ${esc(q.text)} <span class="mute">(${esc(String(q.points))} درجة)</span></h3>
@@ -144,15 +143,14 @@ async function exSend(auto){
 }
 
 const examActions = {
-  exNew: () => { EX.showForm = !EX.showForm; EX.qid = 0; setTimeout(() => {
-      const box = $('exQs'); if(box && !box.children.length) box.append(exQCard());
-    }, 0) },
+  exNew: () => { EX.showForm = !EX.showForm; EX.qid = 0 },
   exCancel: () => { EX.showForm = false },
-  exAddQ: () => { const box = $('exQs'); if(box) box.append(exQCard()); return false },
+  exAddQ: () => { const box = $('exQs'); if(box) box.insertAdjacentHTML('beforeend', exQCardHTML()); return false },
   exAddOpt: ({g}) => {
-    const row = document.querySelector(`input[name="${g}"]`).closest('.qopts');
-    if(row.children.length >= 6){ toast('أقصى ٦ اختيارات'); return false }
-    row.insertAdjacentHTML('beforeend', exOptRow(g, row.children.length)); return false },
+    const box = document.querySelector(`input[name="${g}"]`).closest('.qopts');
+    if(!box) return false;
+    if(box.children.length >= 6){ toast('أقصى ٦ اختيارات'); return false }
+    box.insertAdjacentHTML('beforeend', exOptRowHTML(g, box.children.length)); return false },
   exDelQ: ({q}) => { const c = document.querySelector(`.qcard[data-q="${q}"]`); if(c) c.remove(); return false },
   exSave: async () => {
     const err = $('exErr'); if(err) err.textContent = '';

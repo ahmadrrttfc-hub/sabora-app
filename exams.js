@@ -170,6 +170,7 @@ const examActions = {
       await exCall('exam_save', {p_title: title, p_grade: grade, p_duration: duration,
         p_show_answers: !!$('exShow').checked, p_questions: qs});
       EX.showForm = false; EX.qid = 0;
+      await exLoad();
       toast('تم نشر الامتحان', 6000);
     }catch(e){ if(err) err.textContent = e.message; return false }
   },

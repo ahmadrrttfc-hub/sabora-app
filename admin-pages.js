@@ -76,5 +76,7 @@ saveEdit:async({id})=>{const box=$('edErr');if(box)box.textContent='';
     location.href=(u&&u.role==='teacher'?'admin-teachers.html':'admin-students.html')+'?ok=edit';return false}
   catch(e){if(box)box.textContent=(e&&e.message)||'حصل خطأ';toast('لم يتم الحفظ — شوف الرسالة في الفورم',7000);return false}},
 delUser:async({id},u,render)=>{if(shown.del!==id){shown={del:id};render();return false}
-  await admin({action:'delete',id})}
+  const {error}=await sb.rpc('admin_delete_user',{p_id:id});
+  if(error) throw new Error(arErr(error.message));
+  toast('تم حذف الحساب',6000)}
 };

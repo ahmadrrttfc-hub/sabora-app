@@ -416,3 +416,12 @@ nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(13,107,82,.07);co
 .theme-menu button::before{content:"";width:14px;height:14px;border-radius:50%;border:1px solid var(--line-strong);background:#fff;flex:0 0 auto}
 .theme-menu button[data-theme-pick="green"]::before{background:#0d6b52;border-color:#0d6b52}
 .theme-menu button[data-theme-pick="dark"]::before{background:#0b1512;border-color:#0b1512}
+
+/* ختم النسخة في قايمة اللون */
+.build-stamp{padding:7px 12px 4px;font-size:11px;color:var(--ink-3);border-top:1px solid var(--line);margin-top:4px;text-align:center;letter-spacing:.3px}
+.update-menu{min-width:210px}
+.update-menu .um-t{padding:8px 12px 10px;font-size:var(--fs-sm);line-height:1.65;color:var(--ink)}
+.update-menu .um-go{background:var(--brand);color:#fff;justify-content:center;margin-top:2px}
+.update-menu .um-go:hover{background:var(--brand-strong);color:#fff}
+.update-menu button::before{display:none}
+.update-menu button{justify-content:center}

@@ -8,6 +8,8 @@ const by = r => D.users.filter(u => u.role === r);
 const subsOf = t => D.subs.filter(x => x.t === t && x.st === 'approved').map(x => user(x.s)).filter(Boolean);
 const pendingOf = t => D.subs.filter(x => x.t === t && x.st === 'pending').map(x => user(x.s)).filter(Boolean);
 const subState = (s,t) => (D.subs.find(x => x.s === s && x.t === t) || {}).st || '';
+const subRow = (s,t) => D.subs.find(x => x.s === s && x.t === t) || {};
+const canSee = (s,t) => { const r = subRow(s,t); return r.st === 'approved' && r.va === true };
 const count = t => D.stats[t]?.subs ?? 0;
 const rate = t => ({n: D.stats[t]?.votes ?? 0, avg: D.stats[t]?.avg ?? 0});
 const GRADES = ['الصف الرابع الابتدائي','الصف الخامس الابتدائي','الصف السادس الابتدائي',
@@ -56,7 +58,7 @@ async function load(){
     ok(sb.from('video_hidden').select('*'))]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
   D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:x.phone,alt_phone:x.alt_phone,grade:x.grade})),
-    subs:s.map(x=>({s:x.student_id,t:x.teacher_id,st:x.status||'approved',at:x.created_at})),
+    subs:s.map(x=>({s:x.student_id,t:x.teacher_id,st:x.status||'approved',va:!!x.video_access,at:x.created_at})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),
     videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||'',vertical:!!x.vertical,grade:x.grade||''})),
@@ -127,9 +129,10 @@ function bindActions(all,render){
     finally{clearTimeout(guard);busy=false;if(b.isConnected){b.disabled=false;b.textContent=label}}
   });
   document.addEventListener('change',async e=>{
-    const s=e.target.closest('select[data-a]');if(!s||busy)return;
+    const s=e.target.closest('select[data-a],input[type=checkbox][data-a]');if(!s||busy)return;
     const fn=all[s.dataset.a];if(!fn)return;busy=true;
-    try{if(await fn({...s.dataset,v:s.value},user(me),render)!==false)await (render&&render.refresh?render.refresh():0)}
+    const val=s.type==='checkbox'?(s.checked?'1':'0'):s.value;
+    try{if(await fn({...s.dataset,v:val},user(me),render)!==false)await (render&&render.refresh?render.refresh():0)}
     catch(err){toast('لم تتم العملية: '+((err&&err.message)||err),7000)}
     finally{busy=false}
   });

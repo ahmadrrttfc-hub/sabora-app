@@ -2,7 +2,7 @@
 function tDash(u){const ap=subsOf(u.id),pd=pendingOf(u.id),all=[...ap,...pd];
   const groups=GRADES.map(g=>({g,list:all.filter(x=>(x.grade||'')===g)})).filter(x=>x.list.length);
   const noGrade=all.filter(x=>!x.grade||GRADES.indexOf(x.grade)<0);
-  const row=x=>{const pend=pd.some(p=>p.id===x.id);return `<div class="srow"><div class="row">${av(x)}<div><h3>${esc(x.name)}</h3><span class="mute">${esc(x.grade||'من غير صف')}${x.phone?' · '+esc(x.phone):''}</span></div></div><div class="row">${pend?'<span class="badge wait">مستني موافقتك</span><button class="p" data-a="approve" data-id="'+x.id+'">موافقة</button><button class="d" data-a="reject" data-id="'+x.id+'">رفض</button>':'<span class="badge ok">مشترك</span><button class="d" data-a="reject" data-id="'+x.id+'">إزالة</button>'}</div></div>`};
+  const row=x=>{const pend=pd.some(p=>p.id===x.id);const r=subRow(x.id,u.id);return `<div class="srow"><div class="row">${av(x)}<div><h3>${esc(x.name)}</h3><span class="mute">${esc(x.grade||'من غير صف')}${x.phone?' · '+esc(x.phone):''}</span></div></div><div class="row">${pend?`<span class="badge wait">مستني موافقتك</span><button class="p" data-a="approve" data-id="${x.id}">موافقة</button><button class="d" data-a="reject" data-id="${x.id}">رفض</button>`:`<label class="chk"><input type="checkbox" data-a="access" data-id="${x.id}" ${r.va?'checked':''}> <span>${r.va?'الفيديوهات مفتوحة':'مفتوح للفيديوهات؟'}</span></label><span class="badge ${r.va?'ok':'wait'}">${r.va?'✓ يشوف الفيديوهات':'مش شايف الفيديوهات'}</span><button class="d" data-a="reject" data-id="${x.id}">إزالة</button>`}</div></div>`};
   const block=(title,list)=>list.length?`<div class="card"><h2>${esc(title)} <span class="mute">· ${list.length} طالب</span></h2>${list.map(row).join('')}</div>`:'';
   return `<div class="card"><div class="num">${ap.length}</div>طالب مشترك معك · ${rtxt(u.id)}${pd.length?`<p><span class="badge wait">${pd.length} طلب مستني موافقتك</span></p>`:''}<p class="mute">${ap.map(x=>esc(x.name)).join('، ')||'مفيش طلاب لسه'}</p></div>
 ${pd.length?block('طلبات جديدة',pd):''}
@@ -50,6 +50,7 @@ $('imgFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const
 
 const teacherActions={
 approve:async({id})=>{await ok(sb.from('subscriptions').update({status:'approved'}).match({student_id:id,teacher_id:me}))},
+access:async({id},u,render)=>{const r=subRow(id,me);await ok(sb.from('subscriptions').update({video_access:!r.va}).match({student_id:id,teacher_id:me}))},
 reject:async({id})=>{await ok(sb.from('subscriptions').delete().match({student_id:id,teacher_id:me}))},
 live:async()=>{if(D.live[me])await ok(sb.from('live').delete().eq('teacher_id',me));
   else await ok(sb.from('live').upsert({teacher_id:me,room:'sabora-'+crypto.randomUUID().replace(/-/g,'')}))},

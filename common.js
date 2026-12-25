@@ -18,7 +18,7 @@ const GRADES = ['الصف الرابع الابتدائي','الصف الخام�
 const gradeOpts = sel => GRADES.map(g=>`<option${g===sel?' selected':''}>${esc(g)}</option>`).join('');
 const LIVE_TTL = 6 * 3600e3; /* بث قديم أكتر من ٦ ساعات مايتعرضش */
 let tm; function toast(m,ms=4000){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tm);tm=setTimeout(()=>t.style.display='none',ms)}
-const av = u => u.photo ? `<img class="av" src="${esc(u.photo)}" alt="">` : `<span class="av">${esc(u.name.replace('أ. ','')[0])}</span>`;
+const av = u => (u.photo && u.role !== 'student') ? `<img class="av" src="${esc(u.photo)}" alt="">` : `<span class="av">${esc(u.name.replace('أ. ','')[0])}</span>`;
 
 /* أي طلب للسيرفر يمر من هنا، ولو فشل يطلع رسالة */
 /* أي رسالة خطأ من السيرفر بتتحول لعربي مفهوم قبل ما توصل للمستخدم */

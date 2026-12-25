@@ -437,3 +437,4 @@ nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(13,107,82,.07);co
 .gbtn.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
 .gbtn.on .gc{color:var(--brand)}
 @media (max-width:560px){.gbtn{flex:1 1 calc(50% - 4px);min-width:0}}
+.gbtn .gopen{font-size:11px;color:var(--brand);font-weight:700;opacity:.9}

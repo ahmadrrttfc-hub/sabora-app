@@ -1,5 +1,8 @@
 /* common.js: الربط بالسيرفر + الدخول + الصفحة العامة */
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{
+  /* الجلسة بتفضل في الذاكرة المؤقتة للتاب/التطبيق بس — أول ما يقفل، يرجع لتسجيل الدخول */
+  auth:{ storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
+});
 let D = {users:[],subs:[],ratings:[],posts:[],videos:[],hidden:[],live:{},stats:{}}, me = null, tab = 'home', shown = {};
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

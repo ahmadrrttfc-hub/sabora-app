@@ -38,7 +38,7 @@
 
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme:dark){:root:not([data-theme]){
   --brand:#54c79f; --brand-strong:#43b18b; --brand-soft:#16332b; --brand-ring:rgba(84,199,159,.3);
   --bg:#0b1512; --surface:#131f1b; --surface-2:#1a2925;
   --line:#23332d; --line-strong:#2f433b;
@@ -391,3 +391,28 @@ nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(13,107,82,.07);co
   nav a,nav button{width:44px;height:44px;min-height:44px;padding:0;font-size:0;border-radius:14px}
   nav a svg,nav button svg{width:23px;height:23px}
 }
+
+/* ===== سمة «أخضر»: نفس المنصة بلمسة خضرا واضحة ===== */
+:root[data-theme="green"]{
+  --brand:#0d6b52; --brand-strong:#0a5743; --brand-soft:#d7ece1; --brand-ring:rgba(13,107,82,.22);
+  --bg:#e6f2ea; --surface:#f8fcf9; --surface-2:#dbeee2;
+  --line:#c2dccd; --line-strong:#a6ceb7;
+  --ink:#0f241d; --ink-2:#2f4a40; --ink-3:#5c7a6d;
+  --gold:#9a6b12; --danger:#b4231a; --danger-soft:#fdeceb;
+  --shadow-sm:0 1px 2px rgba(9,50,38,.10);
+  --shadow:0 1px 2px rgba(9,50,38,.10), 0 12px 28px -20px rgba(9,50,38,.45);
+  color-scheme:light;
+}
+
+/* ===== زر اختيار لون المنصة ===== */
+.theme-btn{width:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-pill)}
+.theme-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-menu{position:fixed;z-index:9999;background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:14px;box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:140px}
+.theme-menu button{display:flex;align-items:center;gap:9px;padding:9px 12px;border:0;background:transparent;
+  border-radius:10px;color:var(--ink);font:inherit;font-weight:700;font-size:var(--fs-sm);cursor:pointer;text-align:right;width:100%}
+.theme-menu button:hover{background:rgba(13,107,82,.08)}
+.theme-menu button.on{background:var(--brand-soft);color:var(--brand)}
+.theme-menu button::before{content:"";width:14px;height:14px;border-radius:50%;border:1px solid var(--line-strong);background:#fff;flex:0 0 auto}
+.theme-menu button[data-theme-pick="green"]::before{background:#0d6b52;border-color:#0d6b52}
+.theme-menu button[data-theme-pick="dark"]::before{background:#0b1512;border-color:#0b1512}

@@ -93,13 +93,25 @@ async function goHome(id){location.href=PAGE[await myRole(id)]}
 async function logout(){await sb.auth.signOut();location.href='index.html'}
 
 /* ===== صفحات القوايم: كل قسم بقى صفحة لوحده، والتنقل بينها من الشريط ===== */
+const ICONS={
+home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/>',
+users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c0-3 2.7-5 6-5s6 2 6 5"/><path d="M16.5 6.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.6c2.1.6 3.5 2.3 3.5 4.9"/>',
+video:'<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M10.5 9.5 15 12l-4.5 2.5z"/>',
+board:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7.5 8.5h9"/><path d="M7.5 12h5"/><path d="M12 16v3.5"/><path d="M8.5 19.5h7"/>',
+exams:'<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11h7"/><path d="M8.5 15h4.5"/>',
+stats:'<path d="M5 20v-6"/><path d="M12 20V6"/><path d="M19 20v-9"/><path d="M3 20h18"/>',
+list:'<path d="M8.5 6h12"/><path d="M8.5 12h12"/><path d="M8.5 18h12"/><circle cx="4.5" cy="6" r="1.1"/><circle cx="4.5" cy="12" r="1.1"/><circle cx="4.5" cy="18" r="1.1"/>',
+cap:'<path d="M12 4 2.5 8.5 12 13l9.5-4.5z"/><path d="M6.5 10.8V16c0 1.6 2.5 2.9 5.5 2.9s5.5-1.3 5.5-2.9v-5.2"/>',
+book:'<path d="M12 6.6C10.4 5.2 8.4 4.5 6 4.5H3.5v13H6c2.4 0 4.4.7 6 2 1.6-1.3 3.6-2 6-2h2.5v-13H18c-2.4 0-4.4.7-6 2.1z"/><path d="M12 6.6v12.9"/>',
+user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/>'
+};
 const NAVS={
-  admin:[['admin.html','الصفحة العامة'],['admin-stats.html','الإحصائيات'],['admin-teacher-lists.html','قوائم المدرسين'],['admin-teachers.html','المدرسون'],['admin-students.html','الطلاب'],['admin-exams.html','الامتحانات']],
-  teacher:[['teacher.html','الصفحة العامة'],['teacher-students.html','طلابي والبث'],['teacher-videos.html','فيديوهاتي'],['teacher-board.html','السبورة'],['teacher-exams.html','الامتحانات']],
-  student:[['student.html','الصفحة العامة'],['student-teachers.html','المدرسون'],['student-lessons.html','دروسي'],['student-exams.html','الامتحانات'],['student-profile.html','صفحتي']]
+  admin:[['admin.html','الصفحة العامة','home'],['admin-stats.html','الإحصائيات','stats'],['admin-teacher-lists.html','قوائم المدرسين','list'],['admin-teachers.html','المدرسون','users'],['admin-students.html','الطلاب','cap'],['admin-exams.html','الامتحانات','exams']],
+  teacher:[['teacher.html','الصفحة العامة','home'],['teacher-students.html','طلابي والبث','users'],['teacher-videos.html','فيديوهاتي','video'],['teacher-board.html','السبورة','board'],['teacher-exams.html','الامتحانات','exams']],
+  student:[['student.html','الصفحة العامة','home'],['student-teachers.html','المدرسون','users'],['student-lessons.html','دروسي','book'],['student-exams.html','الامتحانات','exams'],['student-profile.html','صفحتي','user']]
 };
 let curRole='',curPage='';
-function navHTML(page){const l=NAVS[curRole]||[];return `<nav>${l.map(([h,n])=>`<a href="${h}" class="${h===page?'on':''}">${n}</a>`).join('')}</nav>`}
+function navHTML(page){const l=NAVS[curRole]||[];return `<nav>${l.map(([h,n,i])=>`<a href="${h}" class="${h===page?'on':''}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]||''}</svg></a>`).join('')}</nav>`}
 /* كارت ملخص بيفتح صفحة القايمة */
 const sumCard=(href,label,val,note)=>`<a class="card sum" href="${href}"><div class="num">${val}</div><div>${label}</div>${note?`<div class="mute">${note}</div>`:''}<span class="sum-more">افتح القايمة ←</span></a>`;
 

@@ -5,6 +5,22 @@ ${sumCard('admin-teachers.html','المدرسون',by('teacher').length)}
 ${sumCard('admin-stats.html','الاشتراكات',D.subs.length,'عدد الاشتراكات النشطة')}</div>` + home(u);
 }
 
+
+/* ===== قوائم المدرسين (للإدارة): كل مدرس وطلابه بالصفوف وحالة الفيديوهات ===== */
+function teacherLists(){
+  const ts=by('teacher');
+  if(!ts.length) return '<p class="mute">مفيش مدرسين.</p>';
+  return ts.map(t=>{
+    const rows=D.subs.filter(s=>s.t===t.id);
+    const uOf=s=>user(s.s)||{name:'—'};
+    const row=s=>{const u=uOf(s);return `<div class="srow"><div class="row">${av(u)}<div><h3>${esc(u.name)}</h3><span class="mute">${esc(u.grade||'من غير صف')}</span></div></div><div class="row">${s.st==='pending'?'<span class="badge wait">مستني موافقة</span>':(s.va?'<span class="badge ok">✓ يشوف الفيديوهات</span>':'<span class="badge wait">مش شايف الفيديوهات</span>')}</div></div>`};
+    const groups=GRADES.map(g=>({g,list:rows.filter(s=>(uOf(s).grade||'')===g)})).filter(x=>x.list.length);
+    const ng=rows.filter(s=>GRADES.indexOf(uOf(s).grade||'')<0);
+    const pend=rows.filter(s=>s.st==='pending');
+    return `<div class="card"><h2>${esc(t.name)} <span class="mute">· ${esc(t.subject||'')} · ${rows.length} طالب</span></h2>${pend.length?`<p><span class="badge wait">${pend.length} طلب مستني موافقة</span></p>`:''}${rows.length?(groups.map(g=>`<h3 style="margin-top:12px">${esc(g.g)}</h3>${g.list.map(row).join('')}`).join('')+(ng.length?`<h3 style="margin-top:12px">من غير صف</h3>${ng.map(row).join('')}`:'')):'<p class="mute">مفيش طلاب لسه.</p>'}</div>`;
+  }).join('');
+}
+
 function stats(){return`<div class="grid" style="margin-bottom:14px">${[['الطلاب',by('student').length],['المدرسون',by('teacher').length],['الاشتراكات',D.subs.length]].map(([n,v])=>`<div class="card"><div class="num">${v}</div>${n}</div>`).join('')}</div>
 <div class="card"><h2>المشتركون مع كل مدرس</h2><div class="scroll"><table><tr><th>المدرس</th><th>المادة</th><th>الطلاب</th><th>التقييم</th></tr>${by('teacher').map(t=>`<tr><td data-label="المدرس">${esc(t.name)}</td><td data-label="المادة">${esc(t.subject)}</td><td data-label="الطلاب">${count(t.id)}</td><td data-label="التقييم">${rtxt(t.id)}</td></tr>`).join('')}</table></div></div>`}
 

@@ -94,7 +94,7 @@ async function logout(){await sb.auth.signOut();location.href='index.html'}
 
 /* ===== صفحات القوايم: كل قسم بقى صفحة لوحده، والتنقل بينها من الشريط ===== */
 const NAVS={
-  admin:[['admin.html','الصفحة العامة'],['admin-stats.html','الإحصائيات'],['admin-teachers.html','المدرسون'],['admin-students.html','الطلاب']],
+  admin:[['admin.html','الصفحة العامة'],['admin-stats.html','الإحصائيات'],['admin-teacher-lists.html','قوائم المدرسين'],['admin-teachers.html','المدرسون'],['admin-students.html','الطلاب']],
   teacher:[['teacher.html','الصفحة العامة'],['teacher-students.html','طلابي والبث'],['teacher-videos.html','فيديوهاتي'],['teacher-board.html','السبورة']],
   student:[['student.html','الصفحة العامة'],['student-teachers.html','المدرسون'],['student-lessons.html','دروسي'],['student-profile.html','صفحتي']]
 };

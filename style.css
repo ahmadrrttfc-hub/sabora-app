@@ -373,3 +373,21 @@ h1.brand::before{display:none}
 .qcard .qoptrow input[type=radio]{width:20px;height:20px;flex:0 0 auto;accent-color:var(--brand)}
 .qcard .qoptrow input[type=text]{flex:1 1 auto;min-width:0}
 #exTimer{color:var(--brand);font-weight:800}
+
+/* ===== شريط التنقل بالأيقونات: صف واحد ومساحة أصغر ===== */
+nav{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:4px;
+  margin-bottom:var(--sp-5);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:5px;width:fit-content;max-width:100%}
+nav a,nav button{display:inline-flex;align-items:center;justify-content:center;
+  width:46px;height:46px;min-height:46px;padding:0;border:1px solid transparent;
+  border-radius:var(--r-pill);background:transparent;color:var(--ink-2);flex:0 0 auto}
+nav a svg,nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+nav a.on,nav button.on{background:var(--surface);color:var(--brand);border-color:var(--line-strong);
+  box-shadow:var(--shadow-sm)}
+nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(13,107,82,.07);color:var(--brand)}
+@media (max-width:560px){
+  nav{width:100%;justify-content:space-between;gap:2px;padding:4px;flex-wrap:nowrap;overflow:visible;border-radius:var(--r-lg)}
+  nav a,nav button{width:44px;height:44px;min-height:44px;padding:0;font-size:0;border-radius:14px}
+  nav a svg,nav button svg{width:23px;height:23px}
+}

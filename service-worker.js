@@ -1,6 +1,6 @@
 /* حصة — service worker: يخزن هيكل التطبيق فقط (HTML/CSS/JS/أيقونات).
    لا يخزن أبدًا أي طلب لقاعدة البيانات أو تسجيل الدخول. */
-const VER = 'hessa-shell-v20261225-51';
+const VER = 'hessa-shell-v20261225-53';
 const SHELL = ['./', './index.html', './style.css', './config.js', './common.js',
   './video-sources.js', './logo-icon.svg', './logo-lockup-ar.svg', './favicon-512.png',
   './icon-192.png', './icon-512.png', './manifest.json'];

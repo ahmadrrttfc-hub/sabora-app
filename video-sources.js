@@ -88,11 +88,22 @@ const VideoSources = (() => {
   function pfsOn(box) {
     box.classList.add('pfs');
     document.documentElement.classList.add('pfs-on');
+    /* ستايل داخلي كمان، عشان التكبير يشتغل حتى لو نسخة الـCSS قديمة عند المستخدم */
+    const st = box.style;
+    st.position = 'fixed'; st.top = '0'; st.left = '0'; st.right = '0'; st.bottom = '0';
+    st.width = '100vw'; st.height = '100vh'; st.maxWidth = 'none'; st.maxHeight = 'none';
+    st.aspectRatio = 'auto'; st.margin = '0'; st.borderRadius = '0'; st.background = '#000';
+    st.zIndex = '99999';
+    const vid = box.querySelector('video');
+    if (vid) { vid.style.objectFit = 'contain'; vid.style.width = '100%'; vid.style.height = '100%' }
     poke(box);
   }
   function pfsOff(box) {
     box.classList.remove('pfs');
     document.documentElement.classList.remove('pfs-on');
+    box.style.cssText = '';
+    const vid = box.querySelector('video');
+    if (vid) { vid.style.objectFit = ''; vid.style.width = ''; vid.style.height = '' }
   }
   function full(box) {
     if (box.classList.contains('pfs')) { pfsOff(box); return }

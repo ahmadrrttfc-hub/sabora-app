@@ -84,18 +84,41 @@ const VideoSources = (() => {
     const vol = box.querySelector('[data-cv]'); if (vol) { try { vol.innerHTML = p.isMuted() ? I.mute : I.vol } catch (e) {} }
     box.classList.toggle('paused', st !== 1);
   }
+  /* تكبير داخل الصفحة نفسها (شغال في أي WebView من غير أي دعم أصلي) */
+  function pfsOn(box) {
+    box.classList.add('pfs');
+    document.documentElement.classList.add('pfs-on');
+    poke(box);
+  }
+  function pfsOff(box) {
+    box.classList.remove('pfs');
+    document.documentElement.classList.remove('pfs-on');
+  }
   function full(box) {
+    if (box.classList.contains('pfs')) { pfsOff(box); return }
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document); return;
     }
     const vid = box.querySelector('video');
-    /* داخل تطبيق أندرويد (WebView) التكبير العادي بيرفض — بنرجع لتكبير الفيديو الأصلي */
     const nativeFull = () => { try { if (vid && vid.webkitEnterFullscreen) { vid.webkitEnterFullscreen(); return true } } catch (e) {} return false };
+    const fallback = () => { if (!nativeFull()) pfsOn(box) };
     const req = box.requestFullscreen || box.webkitRequestFullscreen || box.msRequestFullscreen;
-    if (!req) { if (nativeFull()) return; toast('المتصفح ده مش بيدعم التكبير'); return }
-    try {
-      Promise.resolve(req.call(box)).catch(() => { if (!nativeFull()) toast('مش سامح بالتكبير هنا — جرّب من المتصفح', 6000) });
-    } catch (e) { if (!nativeFull()) toast('مش سامح بالتكبير هنا — جرّب من المتصفح', 6000) }
+    if (!req) { fallback(); return }
+    try { Promise.resolve(req.call(box)).catch(fallback) } catch (e) { fallback() }
+    /* لو التكبير الأصلي ما اشتغلش فعلًا (WebView)، نكبر جوه الصفحة */
+    setTimeout(() => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      if (box.classList.contains('pfs')) return;
+      fallback();
+    }, 600);
+  }
+  if (!window.__pfsEsc) {
+    window.__pfsEsc = 1;
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      const b = document.querySelector('.vbox.pfs');
+      if (b) { pfsOff(b); e.preventDefault() }
+    });
   }
   function wire(box) {
     if (box._wired) return; box._wired = 1;

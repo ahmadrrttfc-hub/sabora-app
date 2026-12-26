@@ -131,14 +131,17 @@ const sumCard=(href,label,val,note)=>`<a class="card sum" href="${href}"><div cl
 function fsToggle(id){
   const box=document.querySelector(`.vbox[data-vb="${id}"]`);
   if(!box){return}
+  if(box.classList.contains('pfs')){box.classList.remove('pfs');document.documentElement.classList.remove('pfs-on');return}
   if(document.fullscreenElement||document.webkitFullscreenElement){
     (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);return}
   const vid=box.querySelector('video');
   const nativeFull=()=>{try{if(vid&&vid.webkitEnterFullscreen){vid.webkitEnterFullscreen();return true}}catch(e){}return false};
+  const pfs=()=>{box.classList.add('pfs');document.documentElement.classList.add('pfs-on')};
+  const fallback=()=>{if(!nativeFull())pfs()};
   const req=box.requestFullscreen||box.webkitRequestFullscreen||box.msRequestFullscreen;
-  if(!req){if(nativeFull())return;toast('المتصفح ده مش بيدعم التكبير — استخدم زر الملء في مشغل الفيديو',7000);return}
-  try{Promise.resolve(req.call(box)).catch(()=>{if(!nativeFull())toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000)})}
-  catch(e){if(!nativeFull())toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000)}
+  if(!req){fallback();return}
+  try{Promise.resolve(req.call(box)).catch(fallback)}catch(e){fallback()}
+  setTimeout(()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement&&!box.classList.contains('pfs'))fallback()},600);
 }
 function bindActions(all,render){
   let busy=false;

@@ -88,9 +88,14 @@ const VideoSources = (() => {
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document); return;
     }
-    const req = box.requestFullscreen || box.webkitRequestFullscreen;
-    if (!req) { toast('المتصفح ده مش بيدعم التكبير'); return }
-    try { Promise.resolve(req.call(box)).catch(() => toast('المتصفح مش سامح بالتكبير')) } catch (e) {}
+    const vid = box.querySelector('video');
+    /* داخل تطبيق أندرويد (WebView) التكبير العادي بيرفض — بنرجع لتكبير الفيديو الأصلي */
+    const nativeFull = () => { try { if (vid && vid.webkitEnterFullscreen) { vid.webkitEnterFullscreen(); return true } } catch (e) {} return false };
+    const req = box.requestFullscreen || box.webkitRequestFullscreen || box.msRequestFullscreen;
+    if (!req) { if (nativeFull()) return; toast('المتصفح ده مش بيدعم التكبير'); return }
+    try {
+      Promise.resolve(req.call(box)).catch(() => { if (!nativeFull()) toast('مش سامح بالتكبير هنا — جرّب من المتصفح', 6000) });
+    } catch (e) { if (!nativeFull()) toast('مش سامح بالتكبير هنا — جرّب من المتصفح', 6000) }
   }
   function wire(box) {
     if (box._wired) return; box._wired = 1;

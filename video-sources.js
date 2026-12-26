@@ -96,6 +96,8 @@ const VideoSources = (() => {
     st.zIndex = '99999';
     const vid = box.querySelector('video');
     if (vid) { vid.style.objectFit = 'contain'; vid.style.width = '100%'; vid.style.height = '100%' }
+    /* الإطار الاحتياطي بتاع درايف ميتعرضش فوق الفيديو */
+    [].slice.call(box.querySelectorAll('iframe.embed')).forEach(f => { if (f.hidden || !f.getAttribute('src')) f.style.display = 'none' });
     poke(box);
   }
   function pfsOff(box) {

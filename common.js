@@ -133,10 +133,12 @@ function fsToggle(id){
   if(!box){return}
   if(document.fullscreenElement||document.webkitFullscreenElement){
     (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);return}
+  const vid=box.querySelector('video');
+  const nativeFull=()=>{try{if(vid&&vid.webkitEnterFullscreen){vid.webkitEnterFullscreen();return true}}catch(e){}return false};
   const req=box.requestFullscreen||box.webkitRequestFullscreen||box.msRequestFullscreen;
-  if(!req){toast('المتصفح ده مش بيدعم التكبير — استخدم زر الملء في مشغل الفيديو',7000);return}
-  try{Promise.resolve(req.call(box)).catch(()=>toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000))}
-  catch(e){toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000)}
+  if(!req){if(nativeFull())return;toast('المتصفح ده مش بيدعم التكبير — استخدم زر الملء في مشغل الفيديو',7000);return}
+  try{Promise.resolve(req.call(box)).catch(()=>{if(!nativeFull())toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000)})}
+  catch(e){if(!nativeFull())toast('المتصفح مش سامح بالتكبير — جرّب زر الملء في مشغل الفيديو',7000)}
 }
 function bindActions(all,render){
   let busy=false;

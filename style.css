@@ -461,3 +461,23 @@ html.pfs-on{overflow:hidden}
   mix-blend-mode:difference;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;
   max-width:78%;overflow:hidden;text-overflow:ellipsis;transition:left .9s linear,top .9s linear,opacity .9s linear}
 .vbox.pfs .vwn{font-size:15px}
+
+/* ===== انتقالات سلسة بين الصفحات ===== */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:pgFadeOut .16s ease both}
+::view-transition-new(root){animation:pgFadeIn .24s ease both}
+@keyframes pgFadeOut{to{opacity:0}}
+@keyframes pgFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html.pg-out body{opacity:0;transition:opacity .11s ease}
+#app.first>.card,#app.first>.pagebar{animation:pgFadeIn .24s ease both}
+/* هيكل تحميل بدل الشاشة البيضا */
+.skel-card{display:flex;flex-direction:column;gap:10px}
+.sk-line{display:block;height:12px;border-radius:6px;
+  background:linear-gradient(90deg,#eef3f1,#dfe8e4,#eef3f1);background-size:200% 100%;animation:skShine 1.1s linear infinite}
+.sk-line.w35{width:35%}.sk-line.w40{width:40%}.sk-line.w55{width:55%}.sk-line.w60{width:60%}.sk-line.w70{width:70%}.sk-line.w80{width:80%}
+@keyframes skShine{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
+  #app.first>.card,html.pg-out body{animation:none;transition:none}
+  .sk-line{animation:none}
+}

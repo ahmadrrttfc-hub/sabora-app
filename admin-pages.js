@@ -51,12 +51,31 @@ return `<div class="card"><h2>تعديل بيانات ${esc(x.name)}</h2><form c
 <div class="field"><label for="edPhone">رقم التليفون</label><input id="edPhone" type="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(x.phone||'')}"></div>
 <div class="field"><label for="edAlt">رقم تليفون احتياطي</label><input id="edAlt" type="tel" dir="ltr" placeholder="اختياري" value="${esc(x.alt_phone||'')}"></div>
 ${T?`<div class="field"><label for="edSubject">المادة</label><input id="edSubject" maxlength="60" value="${esc(x.subject||'')}"></div>`:`<div class="field"><label for="edGrade">الصف الدراسي</label><select id="edGrade"><option value="">من غير صف</option>${gradeOpts(x.grade)}</select></div>`}
+<div class="field wide"><label>الصورة الشخصية</label><div class="row">${x.photo?`<img class="av" src="${esc(x.photo)}" alt="">`:`<span class="av">${esc((x.name||'?')[0]||'?')}</span>`}<button type="button" class="btn" data-a="photoPickAdmin">تغيير الصورة</button><input id="edPhoto" type="file" accept="image/*" hidden onchange="return savePhotoFor('${x.id}')"><span class="mute">بتتصغّر ١٦٠×١٦٠ أوتوماتيك.</span></div></div>
 <div class="field"><label for="edPass">كلمة مرور جديدة</label><input id="edPass" type="password" autocomplete="new-password" placeholder="سيبها فاضية لو مش هتغيّرها"><span class="hint">٨ أحرف على الأقل.</span></div>
 <p class="err wide" id="edErr" role="alert"></p>
 <div class="row wide"><button type="button" class="p" data-a="saveEdit" data-id="${x.id}">حفظ التعديلات</button><a class="back" href="${T?'admin-teachers.html':'admin-students.html'}">إلغاء</a></div>
 </form></div>`}
 
+/* رفع صورة لأي مستخدم من الإدارة — بتتصغّر 160×160 وبتتحفظ في مجلد الأدمن */
+async function savePhotoFor(id){
+  const el=$('edPhoto'),f=el&&el.files&&el.files[0];if(!f)return false;
+  if(!/^image\//.test(f.type||'')){toast('اختار صورة');return false}
+  try{
+    const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(b.width,b.height);
+    c.width=c.height=160;
+    c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,160,160);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),path=me+'/u-'+id+'.jpg';
+    await ok(sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:'image/jpeg'}));
+    const {data}=sb.storage.from('avatars').getPublicUrl(path);
+    await ok(sb.from('profiles').update({photo_url:data.publicUrl+'?v='+Date.now()}).eq('id',id));
+    toast('تم تحديث الصورة');
+    setTimeout(()=>location.reload(),800);
+  }catch(x){toast('تعذر رفع الصورة: '+((x&&x.message)||x),7000)}
+  return false}
+
 const peopleActions={
+  photoPickAdmin:()=>{const el=$('edPhoto');if(el)el.click();return false},
 add:async({v})=>{const box=$('fErr');if(box)box.textContent='';
   const name=$('nName').value.trim(),email=$('nEmail').value.trim(),password=$('nPass').value;
   if(!name||!email||password.length<8){if(box)box.textContent='اكتب الاسم والبريد وكلمة مرور من 8 أحرف على الأقل';return false}

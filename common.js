@@ -226,6 +226,7 @@ async function mount(role,opts){
 
   const snap=readSnap();
   const snapU=(snap&&snap.me===me&&snap.D&&snap.D.users)?snap.D.users.filter(x=>x.id===me)[0]:null;
+  try{document.documentElement.dataset.snap=snapU?'hit':'miss'}catch(e){}
   if(snapU){
     D=snap.D;
     if(snapU.role!==role){location.replace(PAGE[snapU.role]);return}

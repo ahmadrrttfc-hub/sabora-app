@@ -97,6 +97,7 @@ const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} ت
 
 function home(u){const can=u.role!=='student';
 const myProfile=u.role==='teacher'?`<div class="card"><h2>بياناتي وأرقام التواصل</h2>
+<div class="row" style="margin-bottom:var(--sp-4)">${av(u)}<div style="flex:1"><button class="btn" type="button" data-a="photoPick">تغيير الصورة الشخصية</button><input id="pPhoto" type="file" accept="image/*" hidden onchange="return savePhoto(this)"><p class="mute" style="margin:6px 0 0">أي صورة من جهازك، بتتصغّر ١٦٠×١٦٠ أوتوماتيك.</p></div></div>
 <p class="mute">الأرقام دي بتظهر للطلاب في صفحتك، وبتتصل وبتفتح واتساب على طول.</p>
 <form class="stack two" onsubmit="return false">
 <div class="field"><label for="pName">الاسم</label><input id="pName" value="${esc(u.name||'')}"></div>
@@ -261,7 +262,25 @@ async function mount(role,opts){
 }
 
 /* نشر المنشورات — مشترك بين صفحات الإدارة والمدرس والطالب */
+/* رفع الصورة الشخصية — بتتصغّر 160×160 وبتتحفظ في مجلد المستخدم نفسه */
+async function savePhoto(inp){
+  const f=inp&&inp.files&&inp.files[0];if(!f)return false;
+  if(!/^image\//.test(f.type||'')){toast('اختار صورة');return false}
+  try{
+    const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(b.width,b.height);
+    c.width=c.height=160;
+    c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,160,160);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),path=me+'/photo.jpg';
+    await ok(sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:'image/jpeg'}));
+    const {data}=sb.storage.from('avatars').getPublicUrl(path);
+    await ok(sb.from('profiles').update({photo_url:data.publicUrl+'?v='+Date.now()}).eq('id',me));
+    toast('تم تحديث الصورة');
+    setTimeout(()=>location.reload(),800);
+  }catch(x){toast('تعذر رفع الصورة: '+((x&&x.message)||x),7000)}
+  return false}
+
 const postActions={
+  photoPick:()=>{const el=$('pPhoto');if(el)el.click();return false},
   post:async()=>{const body=$('post').value.trim();if(!body){toast('اكتب نص المنشور');return false}
     await ok(sb.from('posts').insert({author_id:me,body}));
     location.href=PAGE[curRole]+'?ok=post';return false},

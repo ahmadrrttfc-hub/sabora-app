@@ -76,8 +76,8 @@ async function load(){
     videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||'',vertical:!!x.vertical,grade:x.grade||'',intro:!!x.intro})),
     hidden:hd.map(x=>({v:x.video_id,s:x.student_id})),
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
-    stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))}}
-  saveSnap()
+    stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))};
+  saveSnap()}
 
 /* ===== الفيديو: كل نوع مصدر (يوتيوب / درايف / ملف على التخزين) ليه كائن مستقل في video-sources.js ===== */
 const player = v => typeof VideoSources !== 'undefined' ? VideoSources.render(v) : '';

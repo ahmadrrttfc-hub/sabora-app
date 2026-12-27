@@ -77,6 +77,7 @@ async function load(){
     hidden:hd.map(x=>({v:x.video_id,s:x.student_id})),
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
     stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))}}
+  saveSnap()
 
 /* ===== الفيديو: كل نوع مصدر (يوتيوب / درايف / ملف على التخزين) ليه كائن مستقل في video-sources.js ===== */
 const player = v => typeof VideoSources !== 'undefined' ? VideoSources.render(v) : '';
@@ -144,6 +145,40 @@ function fsToggle(id){
   try{Promise.resolve(req.call(box)).catch(fallback)}catch(e){fallback()}
   setTimeout(()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement&&!box.classList.contains('pfs'))fallback()},600);
 }
+/* ===== انتقالات سلسة بين الصفحات ===== */
+const SNAP='hessa-snap-v1';
+function saveSnap(){try{sessionStorage.setItem(SNAP,JSON.stringify({me,D,at:Date.now()}))}catch(e){}}
+function readSnap(){try{const s=JSON.parse(sessionStorage.getItem(SNAP)||'null');return (s&&s.me&&s.D&&s.D.users)?s:null}catch(e){return null}}
+const skel=()=>`<div class="card skel-card"><span class="sk-line w40"></span><span class="sk-line w70"></span><span class="sk-line w55"></span></div><div class="card skel-card"><span class="sk-line w60"></span><span class="sk-line w80"></span><span class="sk-line w35"></span></div>`;
+function prefetch(href){
+  try{
+    const u=new URL(href,location.href);
+    if(u.origin!==location.origin||!/\.html?$/.test(u.pathname))return;
+    if(document.querySelector('link[rel="prefetch"][href="'+u.pathname+'"]'))return;
+    const l=document.createElement('link');l.rel='prefetch';l.href=u.pathname+u.search;document.head.appendChild(l);
+  }catch(e){}
+}
+(function transitionInit(){
+  if(window.__pgT)return; window.__pgT=1;
+  document.addEventListener('pointerover',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a)prefetch(a.getAttribute('href'))},{passive:true});
+  document.addEventListener('touchstart',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a)prefetch(a.getAttribute('href'))},{passive:true});
+  if('startViewTransition' in document)return; /* المتصفح بيعمل الانتقال بنفسه */
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const a=e.target.closest&&e.target.closest('a[href]');
+    if(!a||a.target==='_blank'||a.hasAttribute('download'))return;
+    const href=a.getAttribute('href')||'';
+    if(!href||href.charAt(0)==='#'||/^(mailto:|tel:|https?:)/i.test(href))return;
+    let u;try{u=new URL(href,location.href)}catch(_){return}
+    if(u.origin!==location.origin)return;
+    if(u.pathname===location.pathname&&u.search===location.search)return;
+    e.preventDefault();
+    document.documentElement.classList.add('pg-out');
+    setTimeout(()=>{location.href=u.href},110);
+    setTimeout(()=>document.documentElement.classList.remove('pg-out'),1500);
+  });
+})();
+
 function bindActions(all,render){
   let busy=false;
   document.addEventListener('click',e=>{
@@ -168,28 +203,46 @@ function bindActions(all,render){
   });
 }
 
-/* mount: تحميل + تحقق من الصلاحية + شريط التنقل + عنوان الصفحة وزر الرجوع + المحتوى */
+/* mount: رسم فوري من آخر نسخة محفوظة + تحديث من السيرفر + تنقل سلس */
 async function mount(role,opts){
   curRole=role;curPage=opts.page||'';
-  try{
-    const {data:{session}}=await sb.auth.getSession();
-    if(!session)return location.replace('index.html');
-    me=session.user.id;
-    const r=await myRole(me);
-    if(r!==role)return location.replace(PAGE[r]);
-    await load();
-  }catch(e){toast('تعذر الاتصال بالسيرفر: '+e.message);return}
+  let painted=false;
   const refresh=async()=>{await load();render()};
-  const render=()=>{const u=user(me);
+  const render=()=>{const u=user(me);if(!u)return;
     $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="update" class="theme-btn" title="تحديث المنصة لأحدث نسخة" aria-label="تحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V9H15"/></svg></button><button data-a="theme" class="theme-btn" title="لون المنصة" aria-label="لون المنصة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.6a2.4 2.4 0 0 0 1.8-4 2.4 2.4 0 0 1 1.8-4H19a2 2 0 0 0 2-2A9 9 0 0 0 12 3z"/><circle cx="8" cy="9.5" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16" cy="9.5" r="1.1"/></svg></button><button data-a="out">خروج</button>`;
     const bar=opts.title?`<div class="pagebar"><a class="back" href="${opts.back||PAGE[role]}">رجوع →</a><h2>${esc(opts.title)}</h2></div>`:'';
     $('app').innerHTML=navHTML(curPage)+bar+opts.view(u);
+    if(!painted){painted=true;$('app').classList.add('first');try{performance.mark('hessa-content')}catch(e){}}
     if(typeof VideoSources!=='undefined')VideoSources.mount();
     opts.after&&opts.after(u,refresh)};
   render.refresh=refresh;
   const all={out:logout,update:()=>updateMenu(document.querySelector('[data-a="update"]')),theme:()=>themeMenu(document.querySelector('[data-a="theme"]')),...(opts.actions||{})};
   bindActions(all,render);
+
+  let session=null;
+  try{const r=await sb.auth.getSession();session=r.data.session}catch(e){}
+  if(!session){location.replace('index.html');return}
+  me=session.user.id;
+
+  const snap=readSnap();
+  if(snap&&snap.me===me&&user(me)){
+    D=snap.D;
+    if(user(me).role!==role){location.replace(PAGE[user(me).role]);return}
+    render();
+    try{performance.mark('hessa-first')}catch(e){}
+  }else{
+    const bar=opts.title?`<div class="pagebar"><a class="back" href="${opts.back||PAGE[role]}">رجوع →</a><h2>${esc(opts.title)}</h2></div>`:'';
+    $('app').innerHTML=navHTML(curPage)+bar+skel();
+    try{performance.mark('hessa-first')}catch(e){}
+  }
+
+  try{
+    const r=await myRole(me);
+    if(r!==role){location.replace(PAGE[r]);return}
+    await load();
+  }catch(e){toast('تعذر الاتصال بالسيرفر: '+e.message);return}
   render();
+
   const okq=new URLSearchParams(location.search).get('ok');
   if(okq&&opts.okMsg){toast(opts.okMsg[okq]||opts.okMsg.default||'تم الحفظ',6000);history.replaceState({},'',location.pathname)}
 }

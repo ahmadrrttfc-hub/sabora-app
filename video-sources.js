@@ -133,8 +133,58 @@ const VideoSources = (() => {
       if (b) { pfsOff(b); e.preventDefault() }
     });
   }
+  /* ===== علامة مائية باسم المشاهد وإيميله =====
+     بتتحرك على الفيديو، وبتتبع الحساب اللي بيفتح المشغل فعلًا. مش بتمنع التسجيل،
+     بس أي تسريب بيتعرف منه صاحب الحساب اللي شغّل الفيديو. */
+  const WM_SPOTS = [[6, 6], [58, 6], [6, 78], [58, 78], [32, 42]];
+  function viewerTag() {
+    try {
+      if (typeof me === 'undefined' || !me) return null;
+      const u = (typeof D !== 'undefined' && D.users ? D.users.filter(x => x.id === me)[0] : null) || {};
+      const name = String(u.name || '').trim();
+      const email = String(u.email || '').trim();
+      if (!name && !email) return null;
+      return { name: name, email: email };
+    } catch (e) { return null }
+  }
+  function paintMark(box) {
+    const tag = viewerTag();
+    if (!tag) return;
+    let w = box.querySelector('.vwn');
+    if (!w) {
+      w = document.createElement('span');
+      w.className = 'vwn';
+      w.setAttribute('aria-hidden', 'true');
+      box.appendChild(w);
+    }
+    w.textContent = [tag.name, tag.email].filter(Boolean).join(' · ');
+    const step = () => {
+      const p = WM_SPOTS[Math.floor(Math.random() * WM_SPOTS.length)];
+      w.style.left = p[0] + '%';
+      w.style.top = p[1] + '%';
+      w.style.opacity = (0.30 + Math.random() * 0.14).toFixed(2);
+    };
+    step();
+    if (w._tm) clearInterval(w._tm);
+    w._tm = setInterval(step, 9000);
+    /* لو اتشالت أو اتخبّت من الـdevtools، بترجع تاني */
+    if (!w._gd) {
+      w._gd = 1;
+      new MutationObserver(() => {
+        if (!box.contains(w)) { box.appendChild(w); step(); }
+      }).observe(box, { childList: true });
+      new MutationObserver(() => {
+        const st = w.style;
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) {
+          st.display = ''; st.visibility = ''; step();
+        }
+      }).observe(w, { attributes: true, attributeFilter: ['style'] });
+    }
+  }
+
   function wire(box) {
     if (box._wired) return; box._wired = 1;
+    paintMark(box);
     box.addEventListener('pointermove', () => poke(box));
     box.addEventListener('touchstart', () => poke(box), { passive: true });
     let drag = false;

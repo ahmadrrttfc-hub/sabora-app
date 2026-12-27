@@ -104,7 +104,7 @@ const postForm=()=>`<div class="card"><h2>منشور جديد</h2><form onsubmit
 const PAGE={admin:'admin.html',teacher:'teacher.html',student:'student.html'};
 async function myRole(id){return (await ok(sb.from('profiles').select('role').eq('id',id).single())).role}
 async function goHome(id){location.href=PAGE[await myRole(id)]}
-async function logout(){await sb.auth.signOut();location.href='index.html'}
+async function logout(){try{sessionStorage.removeItem(SNAP)}catch(e){}await sb.auth.signOut();location.href='index.html'}
 
 /* ===== صفحات القوايم: كل قسم بقى صفحة لوحده، والتنقل بينها من الشريط ===== */
 const ICONS={

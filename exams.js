@@ -10,6 +10,61 @@ async function exLoad(){ EX.list = (await exCall('exam_list')) || []; }
 const exG = sel => GRADES.map(g => `<option${g === sel ? ' selected' : ''}>${esc(g)}</option>`).join('');
 const exStop = () => { if(EX.tick){ clearInterval(EX.tick); EX.tick = null } };
 
+/* ===== إنشاء أسئلة بالذكاء الاصطناعي — نفس فكرة أداة «صانع الامتحانات» ===== */
+const EX_AI_PROMPT = `حوّل الأسئلة اللي هبعتها لك للصيغة دي بالظبط، من غير أي مقدمة أو شرح أو ترقيم:
+- سطر فاضي بين كل سؤال والتاني.
+- أول سطر هو نص السؤال كله في سطر واحد.
+- كل اختيار في سطر لوحده، وعلامة * قبل الإجابة الصحيحة.
+- الصح والخطأ: سطرين "صح" و"خطأ" وعلامة * قبل الصحيح.
+- السؤال المقالي: سطر السؤال بس من غير اختيارات.
+
+مثال:
+وحدة قياس المقاومة؟
+فولت
+*أوم
+أمبير`;
+
+function exParseAI(src){
+  const blocks = String(src || '').replace(/^```.*$/gm, '').split(/\n\s*\n/)
+    .map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).filter(b => b.length);
+  const questions = [], skipped = [];
+  blocks.forEach(b => {
+    const text = b[0], rest = b.slice(1);
+    if(!text) return;
+    if(!rest.length){ skipped.push(text); return }
+    const options = rest.map(o => o.replace(/^\*\s*/, '').trim());
+    const correct = rest.map((o, i) => o.startsWith('*') ? i : -1).filter(i => i >= 0);
+    if(options.length < 2 || options.length > 6 || correct.length !== 1 || options.some(o => !o)){ skipped.push(text); return }
+    questions.push({ text, options, correct: correct[0], points: 1 });
+  });
+  return { questions, skipped };
+}
+function exQCardFrom(q){
+  const id = 'q' + (++EX.qid);
+  const opts = q.options.map((o, j) => `<div class="row qoptrow"><input type="radio" name="${id}" ${j === q.correct ? 'checked' : ''} aria-label="الإجابة الصحيحة"><input type="text" class="qopt" value="${esc(o)}"></div>`).join('');
+  return `<div class="card qcard" data-q="${id}">
+    <label>نص السؤال</label><textarea class="qtext" rows="2">${esc(q.text)}</textarea>
+    <div class="qopts">${opts}</div>
+    <div class="row" style="margin-top:6px"><button type="button" class="fsbtn" data-a="exAddOpt" data-g="${id}">+ اختيار</button>
+    <label class="chk" style="margin:0"><span>الدرجة</span></label><input type="number" class="qpts" value="${q.points || 1}" min="0.5" step="0.5" style="width:90px">
+    <button type="button" class="d" data-a="exDelQ" data-q="${id}">حذف السؤال</button></div></div>`;
+}
+async function exAIRead(inp){
+  const f = inp && inp.files && inp.files[0]; if(!f) return false;
+  try{ const box = $('aiSrc'); if(box) box.value = await f.text(); toast('الملف اتقرأ — دوس «حوّل لأسئلة»', 6000) }
+  catch(e){ toast('تعذر قراءة الملف', 6000) }
+  return false;
+}
+function exAIBlockHTML(){
+  return `<div class="card" id="exAI"><h3>امتحان بالذكاء الاصطناعي</h3>
+  <p class="mute">١) انسخ الأمر وابعته لأي أداة ذكاء اصطناعي ومعاه الأسئلة. ٢) الزق الرد هنا أو ارفعه ملف نصي. ٣) دوس «حوّل لأسئلة» — الأسئلة بتنزل تحت جاهزة تراجعها قبل النشر.</p>
+  <div class="row"><button type="button" data-a="exCopyPrompt">انسخ الأمر</button><button type="button" class="fsbtn" data-a="exShowPrompt">اعرض الأمر</button></div>
+  <div id="exPromptBox" hidden style="margin-top:8px"><textarea id="exPrompt" rows="6" readonly>${EX_AI_PROMPT}</textarea></div>
+  <div class="field wide" style="margin-top:8px"><label for="aiSrc">الرد اللي رجع من الأداة</label><textarea id="aiSrc" rows="6" placeholder="الزق الأسئلة هنا…"></textarea></div>
+  <div class="row"><input id="aiFile" type="file" accept=".txt,text/plain" onchange="return exAIRead(this)" style="max-width:260px"><button type="button" class="p" data-a="exParseAI">حوّل لأسئلة</button></div>
+  <p class="mute" id="aiMsg"></p></div>`;
+}
+
 /* ================= المدرس ================= */
 function exOptRowHTML(group, i){
   return `<div class="row qoptrow"><input type="radio" name="${group}" ${i === 0 ? 'checked' : ''} aria-label="الإجابة الصحيحة"><input type="text" class="qopt" placeholder="الاختيار ${i + 1}"></div>`;
@@ -32,6 +87,7 @@ function exForm(){
     <div class="field"><label for="exDuration">مدة الحل بالدقايق</label><input id="exDuration" type="number" value="15" min="1" max="300"><span class="hint">الوقت اللي الطالب بيحل فيه بعد ما يبدأ.</span></div>
     <div class="field"><label for="exHours">الامتحان يفضل متاح (بالساعات)</label><input id="exHours" type="number" value="24" min="2" max="720"><span class="hint">مدة إتاحة الامتحان على المنصة من وقت النشر — أقل حاجة ساعتين. بعدها بيتقفل لوحده.</span></div>
   </div>
+  ${exAIBlockHTML()}
   <p class="mute">علّم الدايرة اللي جنب الإجابة الصحيحة في كل سؤال.</p>
   <div id="exQs">${exQCardHTML()}</div>
   <p class="err" id="exErr" role="alert"></p>
@@ -157,6 +213,24 @@ async function exSend(auto){
 const examActions = {
   exNew: () => { EX.showForm = !EX.showForm; EX.qid = 0 },
   exCancel: () => { EX.showForm = false },
+  exCopyPrompt: async () => {
+    try{ await navigator.clipboard.writeText(EX_AI_PROMPT); toast('الأمر اتنسخ — الزقه في أداة الذكاء الاصطناعي', 6000) }
+    catch(e){ const b = $('exPromptBox'); if(b) b.hidden = false; const t = $('exPrompt'); if(t) t.select(); toast('انسخ النص المتحدد', 6000) }
+    return false },
+  exShowPrompt: () => { const b = $('exPromptBox'); if(b) b.hidden = !b.hidden; return false },
+  exParseAI: () => {
+    const src = ($('aiSrc') && $('aiSrc').value) || '';
+    const msg = $('aiMsg'), box = $('exQs');
+    if(!src.trim()){ if(msg) msg.textContent = 'الزق الأسئلة الأول.'; return false }
+    const parsed = exParseAI(src);
+    if(!parsed.questions.length){ if(msg) msg.textContent = 'مفيش أسئلة صالحة في النص — اتأكد إن فيه سطر فاضي بين كل سؤال والتاني وعلامة * قبل الإجابة الصح.'; return false }
+    if(!box) return false;
+    const cards = [...box.querySelectorAll('.qcard')];
+    if(cards.length && cards.every(c => !c.querySelector('.qtext').value.trim())) box.innerHTML = '';
+    box.insertAdjacentHTML('beforeend', parsed.questions.map(exQCardFrom).join(''));
+    if(msg) msg.textContent = `تم تحويل ${parsed.questions.length} سؤال.` + (parsed.skipped.length ? ` فيه ${parsed.skipped.length} سؤال مقالي أو صيغته غلط اتشال — المنصة بتصحح اختيار من متعدد وصح/خطأ بس.` : '');
+    toast(`تم تحويل ${parsed.questions.length} سؤال — راجعهم قبل النشر`, 7000);
+    return false },
   exAddQ: () => { const box = $('exQs'); if(box) box.insertAdjacentHTML('beforeend', exQCardHTML()); return false },
   exAddOpt: ({g}) => {
     const box = document.querySelector(`input[name="${g}"]`).closest('.qopts');

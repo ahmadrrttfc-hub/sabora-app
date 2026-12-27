@@ -454,3 +454,10 @@ html.pfs-on{overflow:hidden}
 .vbox iframe.embed[hidden],.vbox.drv .stage iframe.embed[hidden]{display:none!important}
 .vbox.pfs .ctrls{position:absolute;inset-inline:0;bottom:0;z-index:3}
 .vbox.pfs .cfs2{position:absolute;top:10px;left:10px;z-index:4;background:rgba(0,0,0,.45)}
+
+/* ===== علامة مائية على الفيديو (اسم المشاهد وإيميله) ===== */
+.vwn{position:absolute;z-index:2;left:6%;top:6%;pointer-events:none;user-select:none;
+  font:600 12px/1.2 'Noto Sans Arabic','Segoe UI',Tahoma,sans-serif;color:#fff;opacity:.36;
+  mix-blend-mode:difference;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;
+  max-width:78%;overflow:hidden;text-overflow:ellipsis;transition:left .9s linear,top .9s linear,opacity .9s linear}
+.vbox.pfs .vwn{font-size:15px}

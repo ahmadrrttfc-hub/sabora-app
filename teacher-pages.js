@@ -33,7 +33,7 @@ function tGradePage(u){const g=gradeParam();
 
 function tVideos(u){const l=D.videos.filter(v=>v.t===u.id);
 return `<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="teacher-video-upload.html">+ رفع فيديو</a><a class="btn" href="teacher-video-link.html">+ إضافة فيديو بلينك</a><span class="mute">${l.length} فيديو</span></div>
-${vids(u.id,{del:true})}`}
+${vids(u.id,{del:true,all:true})}`}
 
 /* ===== رفع فيديو — صفحة لوحده ===== */
 function videoUpload(){return `<div class="card"><h2>رفع فيديو</h2>
@@ -99,6 +99,9 @@ addLink:async()=>{const box=$('lErr');if(box)box.textContent='';
   catch(e){if(box)box.textContent=e.message||'حصل خطأ';return false}},
 setGrade:async({id,v})=>{await ok(sb.from('videos').update({grade:v}).eq('id',id))},
 setVert:async({id,v})=>{await ok(sb.from('videos').update({vertical:v==='1'}).eq('id',id))},
+setIntro:async({id,v})=>{if(v==='1'){await ok(sb.from('videos').update({intro:false}).eq('teacher_id',me).eq('intro',true))}
+  await ok(sb.from('videos').update({intro:v==='1'}).eq('id',id).eq('teacher_id',me));
+  toast(v==='1'?'الفيديو ده بقى الفيديو التعريفي في صفحتك':'اتشال من صفحة المدرس')},
 vis:({id},u,render)=>{shown.vis=shown.vis===id?null:id;render();return false},
 toggleVis:async({id,s})=>{const hid=D.hidden.some(h=>h.v===id&&h.s===s);
   if(hid)await ok(sb.from('video_hidden').delete().match({video_id:id,student_id:s}));

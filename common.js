@@ -225,9 +225,10 @@ async function mount(role,opts){
   me=session.user.id;
 
   const snap=readSnap();
-  if(snap&&snap.me===me&&user(me)){
+  const snapU=(snap&&snap.me===me&&snap.D&&snap.D.users)?snap.D.users.filter(x=>x.id===me)[0]:null;
+  if(snapU){
     D=snap.D;
-    if(user(me).role!==role){location.replace(PAGE[user(me).role]);return}
+    if(snapU.role!==role){location.replace(PAGE[snapU.role]);return}
     render();
     try{performance.mark('hessa-first')}catch(e){}
   }else{

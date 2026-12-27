@@ -16,7 +16,6 @@ function exOptRowHTML(group, i){
 }
 function exQBodyHTML(type, id){
   if(type === 'tf') return `<div class="qopts"><label class="chk qoptrow"><input type="radio" name="${id}" checked> <span>صح</span></label><label class="chk qoptrow"><input type="radio" name="${id}"> <span>خطأ</span></label></div>`;
-  if(type === 'essay') return `<p class="mute">سؤال مقالي — الطالب بيكتب إجابته والمدرس يصححها بنفسه. السؤال ده مش داخل في التصحيح الأوتوماتيك.</p>`;
   return `<div class="qopts">${exOptRowHTML(id, 0)}${exOptRowHTML(id, 1)}</div>`;
 }
 function exSetType(sel){
@@ -30,12 +29,16 @@ function exSetType(sel){
 function exQCardHTML(type){
   const id = 'q' + (++EX.qid); type = type || 'mcq';
   return `<div class="card qcard" data-q="${id}" data-type="${type}">
-    <div class="field"><label for="qt-${id}">نوع السؤال</label><select id="qt-${id}" onchange="return exSetType(this)"><option value="mcq"${type === 'mcq' ? ' selected' : ''}>اختيار من متعدد</option><option value="tf"${type === 'tf' ? ' selected' : ''}>صح وخطأ</option><option value="essay"${type === 'essay' ? ' selected' : ''}>مقالي</option></select></div>
+    <div class="field"><label for="qt-${id}">نوع السؤال</label><select id="qt-${id}" onchange="return exSetType(this)"><option value="mcq"${type === 'mcq' ? ' selected' : ''}>اختيار من متعدد</option><option value="tf"${type === 'tf' ? ' selected' : ''}>صح وخطأ</option></select></div>
     <label>نص السؤال</label><textarea class="qtext" rows="2" placeholder="مثال: ناتج ٢ + ٣ يساوي كام؟"></textarea>
     <div class="qbody">${exQBodyHTML(type, id)}</div>
     <div class="row" style="margin-top:6px"><button type="button" class="fsbtn qaddopt" data-a="exAddOpt" data-g="${id}"${type === 'mcq' ? '' : ' hidden'}>+ اختيار</button>
     <label class="chk" style="margin:0"><span>الدرجة</span></label><input type="number" class="qpts" value="1" min="0.5" step="0.5" style="width:90px">
     <button type="button" class="d" data-a="exDelQ" data-q="${id}">حذف السؤال</button></div></div>`;
+}
+function exNowLocal(){
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
 }
 function exForm(){
   EX.qid = 0;
@@ -44,7 +47,8 @@ function exForm(){
     <div class="field wide"><label for="exTitle">عنوان الامتحان</label><input id="exTitle" placeholder="مثال: امتحان الجبر — الوحدة الأولى"></div>
     <div class="field"><label for="exGrade">الصف الدراسي</label><select id="exGrade"><option value="">اختر الصف</option>${exG('')}</select><span class="hint">الامتحان هيظهر لطلاب الصف ده المشتركين معك واللي مفتوحلهم الفيديوهات.</span></div>
     <div class="field"><label for="exDuration">مدة الحل بالدقايق</label><input id="exDuration" type="number" value="15" min="1" max="300"><span class="hint">الوقت اللي الطالب بيحل فيه بعد ما يبدأ.</span></div>
-    <div class="field"><label for="exHours">الامتحان يفضل متاح (بالساعات)</label><input id="exHours" type="number" value="24" min="2" max="720"><span class="hint">مدة إتاحة الامتحان على المنصة من وقت النشر — أقل حاجة ساعتين. بعدها بيتقفل لوحده.</span></div>
+    <div class="field"><label for="exHours">الامتحان يفضل متاح (بالساعات)</label><input id="exHours" type="number" value="24" min="2" max="720"><span class="hint">مدة الإتاحة بتبدأ من ميعاد البداية — أقل حاجة ساعتين. بعدها بيتقفل لوحده.</span></div>
+    <div class="field wide"><label for="exStarts">تاريخ ووقت بداية الامتحان</label><input id="exStarts" type="datetime-local" value="${exNowLocal()}"><span class="hint">الامتحان مش هيظهر للطلاب قبل الميعاد ده، وهيظهر لوحده في وقته. سيبها على وقت النشر لو عايزه يبدأ على طول.</span></div>
   </div>
   <p class="mute">علّم الدايرة اللي جنب الإجابة الصحيحة في كل سؤال.</p>
   <div id="exQs">${exQCardHTML()}</div>
@@ -55,11 +59,14 @@ function exForm(){
 function exCard(e, admin){
   const res = EX.results[e.id];
   const expMs = e.expires_at ? new Date(e.expires_at).getTime() : 0;
-  const live = e.is_open && expMs > Date.now();
+  const stMs = e.starts_at ? new Date(e.starts_at).getTime() : 0;
+  const notStarted = stMs > Date.now();
+  const live = e.is_open && !notStarted && expMs > Date.now();
   const hrsLeft = expMs ? Math.max(0, Math.round((expMs - Date.now()) / 3600000)) : 0;
   const badge = !e.is_open ? '<span class="badge wait">مقفول</span>'
+    : notStarted ? '<span class="badge wait">لسه مفتحش</span>'
     : live ? '<span class="badge ok">مفتوح</span>' : '<span class="badge wait">انتهت مدته</span>';
-  const avail = !e.is_open ? '' : (live ? ` · متاح لسه ${hrsLeft} ساعة` : ' · انتهت مدة الإتاحة');
+  const avail = !e.is_open ? '' : (notStarted ? ` · بيبدأ ${new Date(e.starts_at).toLocaleString('ar-EG')}` : (live ? ` · متاح لسه ${hrsLeft} ساعة` : ' · انتهت مدة الإتاحة'));
   const mine = e.mine && e.mine.submitted_at ? `<div class="mute">نتيجتك: ${esc(String(e.mine.score))} من ${esc(String(e.mine.total))}${e.mine.late ? ' (متأخر)' : ''}</div>` : '';
   return `<div class="card"><div class="row between"><div><h3>${esc(e.title)}</h3>
     <span class="mute">${esc(e.grade)} · ${e.duration} دقيقة · ${e.questions} سؤال · ${e.attempts} تسليم${avail}${admin ? ' · ' + esc(e.teacher_name) : ''}</span></div>${badge}</div>
@@ -105,9 +112,9 @@ function examStudent(u){
     const done = m && m.submitted_at;
     return `<div class="card"><div class="row between"><div><h3>${esc(e.title)}</h3>
       <span class="mute">${esc(e.teacher_name)} · ${esc(e.grade)} · ${e.duration} دقيقة · ${e.questions} سؤال</span></div>
-      ${done ? `<span class="badge ok">${esc(String(m.score))} من ${esc(String(m.total))}</span>` : (e.is_open && new Date(e.expires_at).getTime() > Date.now()) ? '<span class="badge ok">متاح</span>' : '<span class="badge wait">انتهت مدته</span>'}</div>
+      ${done ? `<span class="badge ok">${esc(String(m.score))} من ${esc(String(m.total))}</span>` : e.live ? '<span class="badge ok">متاح</span>' : (e.starts_at && new Date(e.starts_at).getTime() > Date.now()) ? '<span class="badge wait">لسه مفتحش</span>' : '<span class="badge wait">انتهت مدته</span>'}</div>
       <div class="row" style="margin-top:8px">
-        ${done ? `<button data-a="exView" data-id="${e.id}">النتيجة</button>` : m ? `<button class="p" data-a="exStart" data-id="${e.id}">كمّل الامتحان</button>` : (e.is_open && new Date(e.expires_at).getTime() > Date.now()) ? `<button class="p" data-a="exStart" data-id="${e.id}">ابدأ الامتحان</button>` : ''}
+        ${done ? `<button data-a="exView" data-id="${e.id}">النتيجة</button>` : m ? `<button class="p" data-a="exStart" data-id="${e.id}">كمّل الامتحان</button>` : e.live ? `<button class="p" data-a="exStart" data-id="${e.id}">ابدأ الامتحان</button>` : ''}
       </div></div>`;
   }).join('') : '<p class="mute">مفيش امتحانات متاحة لك دلوقتي.</p>'}`;
 }
@@ -117,16 +124,14 @@ function exTakeView(){
   return `<div class="card"><div class="row between"><h2>${esc(d.title)}</h2><strong id="exTimer" style="font-variant-numeric:tabular-nums">—</strong></div>
     <p class="mute">الوقت بيتحسب من السيرفر — أول ما تبدأ مبيتوقفش.</p></div>
   ${d.questions.map((q, i) => `<div class="card"><h3>${i + 1}. ${esc(q.text)} <span class="mute">(${esc(String(q.points))} درجة)</span></h3>
-    ${(q.options && q.options.length) ? q.options.map((o, j) => `<label class="chk qoptrow"><input type="radio" name="a${i}" ${EX.answers[i] === j ? 'checked' : ''} onchange="exPick(${i},${j})"> <span>${esc(o)}</span></label>`).join('') : `<p class="mute">سؤال مقالي — اكتب إجابتك، وهيتصحح بعد التسليم.</p><textarea rows="4" placeholder="اكتب إجابتك هنا…" oninput="exEssay(${i}, this.value)">${esc(typeof EX.answers[i] === 'string' ? EX.answers[i] : '')}</textarea>`}</div>`).join('')}
+    ${q.options.map((o, j) => `<label class="chk qoptrow"><input type="radio" name="a${i}" ${EX.answers[i] === j ? 'checked' : ''} onchange="exPick(${i},${j})"> <span>${esc(o)}</span></label>`).join('')}</div>`).join('')}
   <div class="row"><button class="p" data-a="exSubmit">تسليم الامتحان</button><span class="mute" id="exCnt"></span></div>`;
 }
 function exResultView(){
   const r = EX.result;
   const totalQ = Number(r.total_questions || 0);
-  const objQ = Number(r.objective != null ? r.objective : totalQ);
   const correct = Number(r.correct || 0);
-  const wrong = Math.max(0, objQ - correct);
-  const essays = Math.max(0, totalQ - objQ);
+  const wrong = Math.max(0, totalQ - correct);
   const p = r.total ? Math.round(r.score / r.total * 100) : 0;
   return `<div class="card"><h2>نتيجتك</h2>
     <div class="num">${esc(String(r.score))} من ${esc(String(r.total))}</div>
@@ -135,12 +140,10 @@ function exResultView(){
       <div class="card" style="flex:1;text-align:center;margin:0"><div class="num">${correct}</div><div>إجابات صح</div></div>
       <div class="card" style="flex:1;text-align:center;margin:0"><div class="num">${wrong}</div><div>إجابات غلط</div></div>
     </div>
-    ${essays ? `<p class="mute" style="margin-top:10px">فيه ${essays} سؤال مقالي في الامتحان ده — بيتصحح يدوي من المدرس ومش داخل في الدرجة اللي فوق.</p>` : ''}
     <p class="mute" style="margin-top:10px">الأسئلة والإجابات مش بتتعرض بعد التسليم.</p>
     <div class="row"><button data-a="exBack">رجوع للامتحانات</button></div></div>`;
 }
 function exPick(i, j){ EX.answers[i] = j }
-function exEssay(i, v){ EX.answers[i] = (v || '').trim() ? v : null }
 
 function exTimerStart(){
   exStop();
@@ -186,11 +189,13 @@ const examActions = {
     const err = $('exErr'); if(err) err.textContent = '';
     const title = $('exTitle').value.trim(), grade = $('exGrade').value, duration = +$('exDuration').value;
     const hours = +($('exHours') ? $('exHours').value : 24);
+    const startsEl = $('exStarts');
+    let startsAt = null;
+    if(startsEl && startsEl.value){ startsAt = new Date(startsEl.value); if(isNaN(startsAt.getTime())){ if(err) err.textContent = 'ميعاد البداية مش صحيح'; return false } }
     const qs = [...document.querySelectorAll('.qcard')].map(c => {
       const type = c.dataset.type || 'mcq';
       const text = c.querySelector('.qtext').value.trim();
       const points = +c.querySelector('.qpts').value;
-      if(type === 'essay') return { text, options: [], points };
       const options = type === 'tf' ? ['صح', 'خطأ'] : [...c.querySelectorAll('.qopt')].map(i => i.value.trim());
       const correct = [...c.querySelectorAll('.qbody input[type=radio]')].findIndex(r => r.checked);
       return { text, options, correct, points };
@@ -201,7 +206,7 @@ const examActions = {
     if(!(hours >= 2)){ if(err) err.textContent = 'مدة الإتاحة أقل حاجة ساعتين'; return false }
     try{
       await exCall('exam_save', {p_title: title, p_grade: grade, p_duration: duration,
-        p_questions: qs, p_open_hours: hours});
+        p_questions: qs, p_open_hours: hours, p_starts_at: startsAt ? startsAt.toISOString() : null});
       EX.showForm = false; EX.qid = 0;
       await exLoad();
       toast('تم نشر الامتحان', 6000);

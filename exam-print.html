@@ -40,7 +40,25 @@
 </style>
 </head>
 <body>
-<div class="actions"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button><button class="btn alt" onclick="history.back()">رجوع</button></div>
+<script>
+/* تصدير PDF: جوه التطبيق بنستخدم جسر أندرويد (نافذة طباعة/حفظ PDF أصلية)، وفي المتصفح بنستخدم الطباعة العادية */
+window.exportPdf = function(){
+  try{
+    if(window.HessaApp && typeof window.HessaApp.printPage === 'function'){ window.HessaApp.printPage(); return false; }
+  }catch(e){}
+  var ua = navigator.userAgent || '';
+  var inApp = /; wv\)/.test(ua) || /Version\/4\.0/.test(ua);
+  if(inApp){
+    var h = document.getElementById('pdfHint');
+    if(h){ h.style.display='block'; h.textContent='تصدير PDF جوه التطبيق محتاج تحديث التطبيق لنسخة 1.3 أو أحدث. حدّث التطبيق وجرّب تاني.'; }
+    return false;
+  }
+  window.print();
+  return false;
+};
+</script>
+<div class="actions"><button class="btn" id="btnPdf" onclick="exportPdf()">طباعة / حفظ PDF</button><button class="btn alt" onclick="history.back()">رجوع</button></div>
+<div id="pdfHint" style="display:none;max-width:640px;margin:8px auto 0;padding:10px 12px;border-radius:10px;background:#fff4e5;border:1px solid #f0c48a;color:#8a5a00;font-size:13px"></div>
 <div class="sheet">
   <div class="top">
     <div><div class="brand">حصة<small>منصة الدروس والامتحانات</small></div></div>
@@ -83,7 +101,7 @@ const $ = i => document.getElementById(i);
         <td>${c === null ? '—' : c}</td><td>${w === null ? '—' : w}</td><td>${new Date(r.submitted_at).toLocaleString('ar-EG')}</td>
         <td>${r.late ? 'متأخر' : 'في الوقت'}</td></tr>`;
     }).join('');
-    if(!new URLSearchParams(location.search).get('noprint')) setTimeout(() => window.print(), 400);
+    if(!new URLSearchParams(location.search).get('noprint')) setTimeout(exportPdf, 700);
   }catch(e){
     $('rows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(e.message||'حصل خطأ') + '</td></tr>';
   }

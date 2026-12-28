@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://meet.jit.si; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="logo-icon.svg">
+<link rel="icon" sizes="512x512" href="favicon-512.png">
+<link rel="apple-touch-icon" href="favicon-512.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="style.css?v=20261228-4" rel="stylesheet">
+<link href="preview.css?v=1" rel="stylesheet">
+<title>حصة | معاينة — تسجيل الدخول</title>
+</head>
+<body>
+<!-- معاينة تصميم داكن — صفحة جديدة. المنصة الأصلية زي ما هي. -->
+<header><h1 class="brand"><img src="logo-lockup-ar.svg" alt="حصة" class="brand-logo"></h1><div class="row" id="who"></div></header>
+<main class="auth" id="app">
+  <section class="card auth-card">
+    <h2>تسجيل الدخول</h2>
+    <span class="mute">ادخل ببريدك وكلمة المرور.</span>
+    <form id="lf" class="stack" novalidate>
+      <div class="field">
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" required>
+      </div>
+      <div class="field">
+        <label for="pass">كلمة المرور</label>
+        <input id="pass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="p btn-block" id="loginBtn" type="submit">دخول</button>
+    </form>
+    <div class="divider">أو</div>
+    <a class="btn-ghost btn-block" href="signup.html">إنشاء حساب جديد</a>
+    <p class="mute" style="margin-top:14px">دي معاينة التصميم الجديد. الحساب اللي بتدخل بيه هو حسابك الحقيقي — بس كل اللي في المعاينة للعرض، مفيش أي تعديل بيتم.</p>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="config.js?v=20261228-3"></script>
+<script src="common.js?v=20261225-49"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="config.js?v=20261228-3"></script>
+<script src="common.js?v=20261225-49"></script>
+<script>
+/* دخول المعاينة: نفس تسجيل الدخول الحقيقي، وبعد كده بيوديك على صفحة المعاينة لو طالب */
+const showErr=m=>{const e=$('err');e.textContent=m||''};
+function pvGo(){location.href='preview-student.html'}
+$('lf').onsubmit=async e=>{e.preventDefault();showErr('');
+  const email=$('email').value.trim(),pass=$('pass').value;
+  if(!email||!pass){showErr('اكتب البريد الإلكتروني وكلمة المرور');return}
+  const b=$('loginBtn'),t=b.textContent;b.disabled=true;b.textContent='جارٍ الدخول…';
+  try{const d=await ok(sb.auth.signInWithPassword({email,password:pass}));pvGo()}
+  catch(x){showErr('تعذر الدخول: '+x.message);b.disabled=false;b.textContent=t}};
+sb.auth.getSession().then(({data:{session}})=>{if(session)pvGo()});
+</script>
+<script src="preview.js?v=1"></script>
+</body>
+</html>

@@ -21,7 +21,8 @@
 <style>
 /* السبورة بتملأ المساحة تحت الهيدر */
 main{padding-bottom:0;max-width:none}
-#app>.board-frame{display:block;width:100%;border:0;background:#fff;border-radius:0}
+body{padding-bottom:0}
+#app>.board-frame{display:block;width:calc(100% - 20px);margin:10px auto 0;border:1px solid var(--line);background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 </style>
 </head>
 <body>
@@ -34,10 +35,12 @@ main{padding-bottom:0;max-width:none}
 <script src="video-sources.js?v=20261228-9"></script>
 <script src="teacher-pages.js?v=20261228-9"></script>
 <script>
-const boardFrame=()=>'<iframe id="boardFrame" class="board-frame" src="board.html?v=20261228-1" title="السبورة" allow="fullscreen" allowfullscreen></iframe>';
+const boardFrame=()=>'<iframe id="boardFrame" class="board-frame" src="board.html?v=20261229-1" title="السبورة" allow="fullscreen" allowfullscreen></iframe>';
 function fitBoard(){const f=document.getElementById('boardFrame');if(!f)return;
+  const nav=document.querySelector('nav');
+  const navTop=nav?Math.round(nav.getBoundingClientRect().top):innerHeight;
   const top=Math.max(0,Math.round(f.getBoundingClientRect().top));
-  f.style.height=Math.max(320,innerHeight-top)+'px'}
+  f.style.height=Math.max(300,navTop-top-12)+'px'}
 addEventListener('resize',fitBoard);
 addEventListener('orientationchange',()=>setTimeout(fitBoard,300));
 mount('teacher',{page:'teacher-board.html',view:boardFrame,actions:teacherActions,after:fitBoard});

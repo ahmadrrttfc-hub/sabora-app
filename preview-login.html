@@ -46,6 +46,30 @@
 <script>
 /* دخول المعاينة: نفس تسجيل الدخول الحقيقي، وبعد كده بيوديك على صفحة المعاينة لو طالب */
 const showErr=m=>{const e=$('err');e.textContent=m||''};
+function pvGo(){location.href='preview-student.html'}
+$('lf').onsubmit=async e=>{e.preventDefault();showErr('');
+  const email=$('email').value.trim(),pass=$('pass').value;
+  if(!email||!pass){showErr('اكتب البريد الإلكتروني وكلمة المرور');return}
+  const b=$('loginBtn'),t=b.textContent;b.disabled=true;b.textContent='جارٍ الدخول…';
+  try{const d=await ok(sb.auth.signInWithPassword({email,password:pass}));pvGo()}
+  catch(x){showErr('تعذر الدخول: '+x.message);b.disabled=false;b.textContent=t}};
+sb.auth.getSession().then(({data:{session}})=>{if(session)pvGo()});
+</script>
+<script src="preview.js?v=1"></script>
+</body>
+</html>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="config.js?v=20261228-3"></script>
+<script src="common.js?v=20261225-49"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="config.js?v=20261228-3"></script>
+<script src="common.js?v=20261225-49"></script>
+<script>
+/* دخول المعاينة: نفس تسجيل الدخول الحقيقي، وبعد كده بيوديك على صفحة المعاينة لو طالب */
+const showErr=m=>{const e=$('err');e.textContent=m||''};
 function pvGo(id){
   ok(sb.from('profiles').select('role').eq('id',id).single()).then(r=>{
     if(r.role==='student'){location.href='preview-student.html';return}

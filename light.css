@@ -1,0 +1,21 @@
+
+/* ===== الثيم الفاتح: طبقة فوق المتغيرات بس ===== */
+:root[data-theme="light"]{
+  --bg:#f4f7f6; --surface:#ffffff; --surface-2:#eef3f1; --line:#dbe4e0; --line-strong:#c8d5cf;
+  --ink:#0f1d18; --ink-2:#3d5049; --ink-3:#6b7d76; --gold:#a86b00; --danger:#c0392b; --danger-soft:#fdeceb;
+  --brand-soft:#e6f7f0; --brand-ring:rgba(34,201,138,.25);
+  --shadow-sm:0 1px 2px rgba(16,32,26,.08);
+  --shadow:0 1px 2px rgba(16,32,26,.06), 0 18px 36px -24px rgba(16,32,26,.35);
+  color-scheme:light;
+}
+html[data-theme="light"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="light"] header{background:rgba(255,255,255,.86);border-bottom:1px solid var(--line)}
+html[data-theme="light"] h1.brand{color:var(--ink)}
+html[data-theme="light"] nav{background:rgba(255,255,255,.95);border-color:var(--line)}
+html[data-theme="light"] .card{background:var(--surface);border-color:var(--line)}
+html[data-theme="light"] input,html[data-theme="light"] textarea,html[data-theme="light"] select{background:#fff;color:var(--ink);border-color:var(--line-strong)}
+html[data-theme="light"] .av{background:var(--surface-2);color:var(--brand-strong)}
+html[data-theme="light"] #toast{background:#0f1d18;color:#fff}
+html[data-theme="light"] .skel-card{background:var(--surface-2)}
+html[data-theme="light"] table tr{background:var(--surface)}
+:root[data-theme="light"] .brand-logo{content:url("logo-lockup-glow-light.svg?v=1")}

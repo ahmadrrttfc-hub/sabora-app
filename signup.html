@@ -23,8 +23,8 @@
     <form id="rf" class="stack" novalidate>
       <div class="field">
         <label for="nName">اسم الحساب</label>
-        <input id="nName" maxlength="80" autocomplete="name" placeholder="اسمك بالكامل" required>
-        <span class="hint">الاسم اللي هيظهر للمدرسين وفي المنشورات.</span>
+        <input id="nName" maxlength="80" autocomplete="name" placeholder="الاسم رباعي — زي البطاقة" required>
+        <span class="hint">اكتب اسمك رباعي (٤ أسماء) زي البطاقة — عشان ما يحصلش تشابه أو تكرار. والاسم ده هو اللي هيظهر للمدرسين وفي المنشورات.</span>
         <p class="err" id="eName" role="alert"></p>
       </div>
       <div class="field">
@@ -44,9 +44,9 @@
         <p class="err" id="ePass2" role="alert"></p>
       </div>
       <div class="field">
-        <label for="nPhone">رقم التليفون</label>
+        <label for="nPhone">رقم ولي الأمر</label>
         <input id="nPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required>
-        <span class="hint">مطلوب — ١١ رقم، زي 01012345678.</span>
+        <span class="hint">مطلوب — رقم ولي الأمر، ١١ رقم، زي 01012345678.</span>
         <p class="err" id="ePhone" role="alert"></p>
       </div>
       <div class="field">
@@ -68,9 +68,9 @@
         <p class="err" id="eGrade" role="alert"></p>
       </div>
       <div class="field">
-        <label for="nAlt">رقم تليفون احتياطي</label>
+        <label for="nAlt">رقم الواتساب</label>
         <input id="nAlt" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" >
-        <span class="hint">اختياري — لو رقم تاني للتواصل.</span>
+        <span class="hint">اختياري — رقم الواتساب اللي عليه التواصل، لو مختلف عن رقم ولي الأمر.</span>
         <p class="err" id="eAlt" role="alert"></p>
       </div>
       <p class="err" id="err" role="alert"></p>
@@ -100,15 +100,18 @@ function check(){
         phone=normPhone($('nPhone').value),alt=normPhone($('nAlt').value),
         grade=$('nGrade').value;
   let good=true;
-  if(name.length<2){bad('eName','اكتب اسمك (حرفين على الأقل)');mark($('nName'),1);good=false}else{bad('eName','');mark($('nName'),0)}
+  const nameWords=name.split(/\s+/).filter(Boolean);
+  if(name.length<2){bad('eName','اكتب اسمك (حرفين على الأقل)');mark($('nName'),1);good=false}
+  else if(nameWords.length<4){bad('eName','لازم تكتب الاسم رباعي (٤ أسماء) — مثال: محمد أحمد علي حسن');mark($('nName'),1);good=false}
+  else{bad('eName','');mark($('nName'),0)}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){bad('eEmail','الإيميل مش صحيح — اكتبه زي name@example.com');mark($('nEmail'),1);good=false}else{bad('eEmail','');mark($('nEmail'),0)}
   if(p1.length<8){bad('ePass','كلمة المرور لازم ٨ أحرف على الأقل');mark($('nPass'),1);good=false}else{bad('ePass','');mark($('nPass'),0)}
   if(!p2){bad('ePass2','اكتب كلمة المرور تاني');mark($('nPass2'),1);good=false}
   else if(p2!==p1){bad('ePass2','كلمتين المرور مش زي بعض');mark($('nPass2'),1);good=false}
   else{bad('ePass2','');mark($('nPass2'),0)}
-  if(!EG.test(phone)){bad('ePhone','رقم التليفون لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015');mark($('nPhone'),1);good=false}else{bad('ePhone','');mark($('nPhone'),0)}
-  if(alt&&!EG.test(alt)){bad('eAlt','الرقم الاحتياطي مش صحيح');mark($('nAlt'),1);good=false}
-  else if(alt&&alt===phone){bad('eAlt','الرقم الاحتياطي لازم يكون مختلف عن الأساسي');mark($('nAlt'),1);good=false}
+  if(!EG.test(phone)){bad('ePhone','رقم ولي الأمر لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015');mark($('nPhone'),1);good=false}else{bad('ePhone','');mark($('nPhone'),0)}
+  if(alt&&!EG.test(alt)){bad('eAlt','رقم الواتساب مش صحيح — لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015');mark($('nAlt'),1);good=false}
+  else if(alt&&alt===phone){bad('eAlt','رقم الواتساب لازم يكون مختلف عن رقم ولي الأمر');mark($('nAlt'),1);good=false}
   else{bad('eAlt','');mark($('nAlt'),0)}
   if(!grade){bad('eGrade','اختر الصف الدراسي');mark($('nGrade'),1);good=false}else{bad('eGrade','');mark($('nGrade'),0)}
   return good?{name,email,p1,phone,alt,grade}:null;
@@ -131,7 +134,6 @@ $('rf').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
 </script>
 </body>
 </html>
-
 
 
 

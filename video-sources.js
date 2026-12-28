@@ -377,7 +377,8 @@ const VideoSources = (() => {
       render(v) {
         const id = (String(v.url || '').match(/\/d\/([-\w]{10,})/) || String(v.url || '').match(/[?&]id=([-\w]{10,})/) || [])[1] || '';
         if (!id) return '<div class="vbox drv"><div class="dno"><b>لينك درايف مش صالح</b><span>الصق لينك الفيديو من درايف تاني.</span></div></div>';
-        const key = (typeof DRIVE_API_KEY !== 'undefined' && DRIVE_API_KEY) ? String(DRIVE_API_KEY) : '';
+        /* مفتاح المشغل: ثابت هنا عشان مايتأثرش بنسخة config.js المخزنة في كاش المتصفح */
+        const key = 'AIzaSyCliJVAljkRZGUCfgDKy9kLV2KrPwBPotE';
         /* بمفتاح Drive API: اللينك بيسمح للمشغل بتاعنا يقرأ ويقطّع (Range) فالسحب شغال.
            من غير مفتاح: اللينك المباشر القديم (درايف بتمنعه بـCORP فبيرجع لإطار درايف). */
         const direct = key

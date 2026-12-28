@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://meet.jit.si; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://meet.jit.si; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حصة | السبورة</title>
 <link rel="icon" type="image/svg+xml" href="logo-icon.svg">
@@ -18,6 +18,11 @@
 <link href="theme.css?v=2" rel="stylesheet">
 <link href="light.css?v=2" rel="stylesheet">
 <script src="settings.js?v=2"></script>
+<style>
+/* السبورة بتملأ المساحة تحت الهيدر */
+main{padding-bottom:0;max-width:none}
+#app>.board-frame{display:block;width:100%;border:0;background:#fff;border-radius:0}
+</style>
 </head>
 <body>
 <header><h1 class="brand"><img src="logo-lockup-glow.svg?v=2" alt="حصة" class="brand-logo"></h1><div class="row" id="who"></div></header>
@@ -25,15 +30,19 @@
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script src="config.js?v=20261228-9"></script>
-<script src="common.js?v=20261228-11"></script>
+<script src="common.js?v=20261228-10"></script>
 <script src="video-sources.js?v=20261228-9"></script>
 <script src="teacher-pages.js?v=20261228-9"></script>
 <script>
-mount('teacher',{page:'teacher-board.html',title:'السبورة',view:board,actions:teacherActions,after:()=>initBoard()});
+const boardFrame=()=>'<iframe id="boardFrame" class="board-frame" src="board.html?v=20261228-1" title="السبورة" allow="fullscreen" allowfullscreen></iframe>';
+function fitBoard(){const f=document.getElementById('boardFrame');if(!f)return;
+  const top=Math.max(0,Math.round(f.getBoundingClientRect().top));
+  f.style.height=Math.max(320,innerHeight-top)+'px'}
+addEventListener('resize',fitBoard);
+addEventListener('orientationchange',()=>setTimeout(fitBoard,300));
+mount('teacher',{page:'teacher-board.html',view:boardFrame,actions:teacherActions,after:fitBoard});
 </script>
 </body>
 </html>
-
-
 
 

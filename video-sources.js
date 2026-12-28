@@ -277,13 +277,14 @@ const VideoSources = (() => {
         [].slice.call(box.querySelectorAll('[data-cp],[data-cb],[data-cv],.ctrls')).forEach(e => e.remove());
         const h = box.querySelector('.dhint'); if (h) h.remove();
       };
-      /* مش قادر يشغّل الملف مباشرة → نرجع لإطار درايف، ولو ده كمان فشل تظهر رسالة واضحة */
+      /* مش قادر يشغّل الملف مباشرة → رسالة واضحة (مفيش أي تحويل لمشغل درايف) */
       const toIframe = () => {
         if (box.dataset.fb) return; box.dataset.fb = '1';
         if (vid) vid.remove();
         dropCtrls();
         box._yt = null;
-        if (fr) { fr.hidden = false; if (!fr.getAttribute('src')) fr.src = fr.dataset.src; }
+        const dno = box.querySelector('[data-dno]');
+        if (dno) { dno.hidden = false; const b = dno.querySelector('b'); if (b) b.textContent = 'تعذر تشغيل الفيديو'; const sp = dno.querySelector('span'); if (sp) sp.textContent = 'حدّث الصفحة وجرّب تاني.'; }
         box.classList.add('ready');
       };
       if (!vid) { toIframe(); return }
@@ -383,11 +384,9 @@ const VideoSources = (() => {
           ? 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media&key=' + encodeURIComponent(key)
           : 'https://drive.usercontent.google.com/download?id=' + id + '&export=view';
         const corsAttr = key ? ' crossorigin="anonymous"' : '';
-        const prev = 'https://drive.google.com/file/d/' + id + '/preview';
         return `<div class="vbox drv${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}" data-id="${esc(id)}">
       <div class="stage">
         <video class="dvid" playsinline preload="metadata"${corsAttr} data-src="${esc(direct)}"></video>
-        <iframe class="embed" title="فيديو درايف" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin" data-src="${esc(prev)}" hidden></iframe>
         <div class="dno" data-dno hidden><b>لينك درايف مش صالح</b><span>الصق لينك الفيديو من درايف تاني.</span></div>
       </div>
       <div class="skel" aria-hidden="true"></div>

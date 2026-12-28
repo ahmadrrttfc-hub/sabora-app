@@ -56,6 +56,18 @@ function exForm(){
   <div class="row"><button type="button" class="fsbtn" data-a="exAddQ">+ سؤال جديد</button><button type="button" class="p" data-a="exSave">نشر الامتحان</button><button type="button" data-a="exCancel">إلغاء</button></div>
   </div>`;
 }
+/* صفحة تصدير النتايج بتتفتح في تاب جديد، والجلسة محفوظة في sessionStorage (لكل تاب لوحده)،
+   فالتاب الجديد بيبقى زائر. هنا بنسلّم التوكن للتاب اللي فتحناه — نفس الأصل بس، ومن غير ما يتحط في الرابط. */
+window.addEventListener('message', async ev => {
+  if(ev.origin !== location.origin) return;
+  const d = ev.data || {};
+  if(d.type !== 'hessa:get-session' || !ev.source) return;
+  try{
+    const {data:{session}} = await sb.auth.getSession();
+    if(session) ev.source.postMessage({type:'hessa:session', access_token: session.access_token, refresh_token: session.refresh_token}, location.origin);
+  }catch(e){}
+});
+
 function exCard(e, admin){
   const res = EX.results[e.id];
   const expMs = e.expires_at ? new Date(e.expires_at).getTime() : 0;
@@ -74,7 +86,7 @@ function exCard(e, admin){
     <div class="row" style="margin-top:8px">
       <button data-a="exToggle" data-id="${e.id}">${e.is_open ? 'إغلاق الامتحان' : 'فتح الامتحان'}</button>
       <button data-a="exResults" data-id="${e.id}">${res ? 'إخفاء النتايج' : 'النتايج'}</button>
-      <a class="btn" href="exam-print.html?id=${e.id}" target="_blank" rel="noopener">تصدير PDF</a>
+      <a class="btn" href="exam-print.html?id=${e.id}" target="_blank">تصدير PDF</a>
       <button class="d" data-a="exDelete" data-id="${e.id}">${EX.del === e.id ? 'تأكيد الحذف' : 'حذف'}</button>
     </div>
     ${res ? exResTable(res) : ''}</div>`;

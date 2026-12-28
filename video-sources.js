@@ -376,15 +376,6 @@ const VideoSources = (() => {
       render(v) {
         const id = (String(v.url || '').match(/\/d\/([-\w]{10,})/) || String(v.url || '').match(/[?&]id=([-\w]{10,})/) || [])[1] || '';
         if (!id) return '<div class="vbox drv"><div class="dno"><b>لينك درايف مش صالح</b><span>الصق لينك الفيديو من درايف تاني.</span></div></div>';
-        const prev = 'https://drive.google.com/file/d/' + id + '/preview';
-        /* جوه التطبيق (WebView) الطلبات بتطلع من غير Referer، ومفتاح درايف مقيّد بالموقع فبيرجع 403.
-           فبنستخدم مشغل درايف نفسه (إطار) — من غير مفتاح ولا Referer. */
-        const ua = navigator.userAgent || '';
-        const inApp = /;\s*wv\)/i.test(ua) || /Version\/4\.0/i.test(ua);
-        if (inApp) return `<div class="vbox drv${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}" data-id="${esc(id)}">
-      <div class="stage"><iframe class="embed" title="فيديو درايف" src="${esc(prev)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-      <div class="skel" aria-hidden="true"></div>
-      </div>`;
         const key = (typeof DRIVE_API_KEY !== 'undefined' && DRIVE_API_KEY) ? String(DRIVE_API_KEY) : '';
         /* بمفتاح Drive API: اللينك بيسمح للمشغل بتاعنا يقرأ ويقطّع (Range) فالسحب شغال.
            من غير مفتاح: اللينك المباشر القديم (درايف بتمنعه بـCORP فبيرجع لإطار درايف). */
@@ -392,6 +383,7 @@ const VideoSources = (() => {
           ? 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media&key=' + encodeURIComponent(key)
           : 'https://drive.usercontent.google.com/download?id=' + id + '&export=view';
         const corsAttr = key ? ' crossorigin="anonymous"' : '';
+        const prev = 'https://drive.google.com/file/d/' + id + '/preview';
         return `<div class="vbox drv${v.vertical ? ' vert' : ''}" data-vb="${esc(v.id)}" data-id="${esc(id)}">
       <div class="stage">
         <video class="dvid" playsinline preload="metadata"${corsAttr} data-src="${esc(direct)}"></video>

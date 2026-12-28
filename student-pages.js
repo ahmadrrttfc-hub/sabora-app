@@ -12,8 +12,6 @@ function teacherPage(u){
   if(!t||t.role!=='teacher')return `<div class="card"><h2>المدرس مش موجود</h2><p class="mute">اللينك مش مظبوط أو الحساب اتشال.</p><a class="btn" href="student-teachers.html">كل المدرسين</a></div>`;
   const st=subState(u.id,t.id),sub=st==='approved',pend=st==='pending';
   const mine=D.ratings.find(x=>x.s===u.id&&x.t===t.id);
-  const phone=(t.phone||'').trim(),alt=(t.alt_phone||'').trim();
-  const row=(label,n)=>`<div><dt>${label}</dt><dd dir="ltr"><a href="tel:${esc(n)}">${esc(n)}</a>${waNum(n)?` · <a href="https://wa.me/${waNum(n)}" target="_blank" rel="noopener">واتساب</a>`:''}</dd></div>`;
   const intro=D.videos.filter(v=>v.t===t.id&&v.intro)[0];
   return `<div class="card">
     <div class="row">${av(t)}<div><h3>${esc(t.name)}</h3><span class="mute">${esc(t.subject||'')} · ${count(t.id)} طالب</span></div></div>
@@ -22,7 +20,6 @@ function teacherPage(u){
     <div class="row">${sub?`<button data-a="sub" data-id="${t.id}">إلغاء الاشتراك</button><button data-a="open" data-id="${t.id}">الدروس</button>`:pend?`<span class="badge wait">طلبك مستني موافقة المدرس</span><button data-a="sub" data-id="${t.id}">إلغاء الطلب</button>`:`<button class="p" data-a="sub" data-id="${t.id}">اشترك</button>`}</div>
     ${sub?liveLink(t.id):''}
   </div>
-  <div class="card"><h2>أرقام التواصل</h2>${(phone||alt)?`<dl class="kv">${phone?row('رقم التليفون',phone):''}${alt?row('رقم احتياطي',alt):''}</dl><p class="mute">الأرقام دي المدرس هو اللي كتبها في حسابه.</p>`:'<p class="mute">المدرس لسه ماكتبش رقم تواصل.</p>'}</div>
   <div class="card"><h2>فيديو تعريفي</h2>${intro?player(intro)+`<h3>${esc(intro.title)}</h3>`:'<p class="mute">المدرس لسه ما حطش فيديو تعريفي.</p>'}</div>`;
 }
 

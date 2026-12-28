@@ -6,6 +6,12 @@
 
 const VideoSources = (() => {
 
+  /* في التطبيق (WebView) بنعلّم الصفحة عشان تنسيقات الفيديو تبقى بعرض الشاشة كامل */
+  try {
+    const ua = navigator.userAgent || '';
+    if (/;\s*wv\)/i.test(ua) || /Version\/4\.0/i.test(ua)) document.documentElement.classList.add('in-app');
+  } catch (e) {}
+
   /* ===== أدوات مساعدة ===== */
   const toUrl = raw => {
     let u = String(raw ?? '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00a0]/g, '').trim();

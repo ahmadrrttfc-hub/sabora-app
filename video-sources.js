@@ -288,7 +288,6 @@ const VideoSources = (() => {
       };
       if (!vid) { toIframe(); return }
       bindNative(box, vid);
-      vid.addEventListener('error', toIframe, { once: true });
       vid.src = vid.dataset.src;
       setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 6000);
     });

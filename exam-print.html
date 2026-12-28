@@ -78,10 +78,38 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const id = new URLSearchParams(location.search).get('id');
 const $ = i => document.getElementById(i);
 
+/* التاب الجديد بيطلب من التاب اللي فتحه (نفس الأصل) التوكن، وبيدخّل بيه الجلسة هنا */
+function askOpenerSession(){
+  return new Promise(resolve => {
+    let done = false;
+    const finish = v => { if(!done){ done = true; window.removeEventListener('message', onMsg); resolve(v); } };
+    const onMsg = async ev => {
+      if(ev.origin !== location.origin || !ev.data || ev.data.type !== 'hessa:session') return;
+      try{
+        const {error} = await sb.auth.setSession({access_token: ev.data.access_token, refresh_token: ev.data.refresh_token});
+        if(error){ finish(null); return }
+        finish((await sb.auth.getSession()).data.session || null);
+      }catch(e){ finish(null) }
+    };
+    window.addEventListener('message', onMsg);
+    try{ if(window.opener) window.opener.postMessage({type:'hessa:get-session'}, location.origin) }catch(e){}
+    setTimeout(() => finish(null), 3000);
+  });
+}
+
 (async () => {
   try{
-    const {data:{session}} = await sb.auth.getSession();
-    if(!session){ location.replace('index.html'); return }
+    let session = (await sb.auth.getSession()).data.session;
+    if(!session) session = await askOpenerSession();
+    if(!session){
+      /* لينك مباشر أو تاب من غير صاحب: مفيش جلسة، ومفيش داتا بتتعرض */
+      $('rows').innerHTML = '<tr><td colspan="7" class="empty">الصفحة دي لازم تتفتح من صفحة الامتحانات (زرار «تصدير PDF») وانت مسجل دخول.</td></tr>';
+      $('title').textContent = 'محتاج تسجيل دخول';
+      $('meta').textContent = 'الجلسة مش موجودة في الصفحة دي';
+      const a = document.querySelector('.actions');
+      if(a) a.insertAdjacentHTML('afterbegin','<a class="btn" href="index.html">تسجيل الدخول</a>');
+      return;
+    }
     const {data:list, error:le} = await sb.rpc('exam_list');
     if(le) throw le;
     const exam = (list||[]).find(e => e.id === id);

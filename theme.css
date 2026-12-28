@@ -1,0 +1,104 @@
+/* ===== الثيم الداكن — طبقة فوق style.css =====
+   ملف إضافي بس: الصفحة اللي مش بتحمّله بتفضل زي ما هي (فاتحة).
+   مفيش فيه أي لمس للمشغل (.vbox / video / iframe) ولا للطباعة. */
+
+/* 1) لوحة الألوان: كحلي غامق + أخضر نعناعي */
+:root,:root:not([data-theme]),:root[data-theme="light"],:root[data-theme="dark"],:root[data-theme="green"]{
+  --brand:#22c98a; --brand-strong:#12b57a; --brand-soft:#0d3a2e; --brand-ring:rgba(34,201,138,.35);
+  --bg:#060b17; --surface:#0e1a2f; --surface-2:#15233b;
+  --line:#1d2c47; --line-strong:#2a3d5e;
+  --ink:#eaf1fb; --ink-2:#bccbe0; --ink-3:#8798b6;
+  --gold:#ffc861; --danger:#ff6b6b; --danger-soft:#2a1620;
+  --r-sm:12px; --r:16px; --r-lg:22px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.5);
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 24px 48px -28px rgba(0,0,0,.95);
+  color-scheme:dark;
+}
+
+/* 2) خلفية بصمة ضوء خفيفة فوق الكحلي */
+body{background:
+  radial-gradient(1100px 480px at 85% -12%, rgba(34,201,138,.16), transparent 62%),
+  radial-gradient(900px 420px at 8% -6%, rgba(59,130,246,.18), transparent 60%),
+  var(--bg);
+  background-attachment:fixed;
+  /* مسافة الشريط السفلي 96px + safe-area للأندرويد */
+  padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+/* 3) الهيدر */
+header{background:rgba(6,11,23,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px 16px}
+header .brand-logo{display:block;height:28px;width:auto}
+h1.brand{color:#fff;gap:9px}
+h1.brand::before{display:none;content:none}
+h1.brand::after{display:none;content:none}
+header .row>span{color:var(--ink-2)}
+header button{background:var(--surface);border:1px solid var(--line);color:var(--ink-2)}
+
+/* 4) المساحة والمحتوى */
+main{padding:16px 16px 8px}
+h2{font-size:19px}
+.card{background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0)), var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px}
+.card>h2:first-child{margin-bottom:12px}
+
+/* 5) أزرار */
+button,a.btn{background:var(--surface-2);border:1px solid var(--line-strong);color:var(--ink);border-radius:14px;font-weight:700}
+button:hover:not(:disabled),a.btn:hover{background:#1b2b47;border-color:var(--brand);color:var(--ink)}
+button.p,a.btn.p{background:linear-gradient(180deg,#33e2a0,#16b47a);border:0;color:#04140f;font-weight:800;
+  box-shadow:0 12px 26px -14px rgba(34,201,138,.85)}
+button.p:hover:not(:disabled),a.btn.p:hover{background:linear-gradient(180deg,#43eeb0,#1cc286);color:#04140f}
+button.d{background:var(--danger-soft);border-color:#4a2230;color:var(--danger)}
+.btn-ghost{background:transparent;border:1px solid var(--line-strong);color:var(--ink);border-radius:16px}
+.btn-ghost:hover{background:var(--surface-2);border-color:var(--brand);color:var(--brand)}
+a.back{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);padding:7px 14px;
+  color:var(--ink-2);font-size:13px;font-weight:700;text-decoration:none}
+
+/* 6) حقول */
+input,textarea,select{background:#0a1424;border:1px solid var(--line-strong);border-radius:14px;color:var(--ink);
+  min-height:48px;padding:0 14px}
+input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 4px var(--brand-ring);outline:0}
+input::placeholder,textarea::placeholder{color:#5f7391}
+.field>label{color:var(--ink-2);font-size:13.5px;font-weight:700}
+
+/* 7) الشريط السفلي */
+nav{position:fixed;inset-inline:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:30;
+  width:auto;display:flex;justify-content:space-between;gap:2px;padding:6px 8px;
+  background:rgba(14,26,47,.94);backdrop-filter:blur(16px);border:1px solid var(--line);
+  border-radius:20px;box-shadow:0 22px 44px -20px rgba(0,0,0,.95)}
+nav a,nav button{flex:1 1 0;width:auto;height:auto;min-height:50px;flex-direction:column;gap:3px;
+  font-size:10.5px!important;line-height:1;border-radius:14px;border:1px solid transparent;color:var(--ink-3)}
+nav a::after,nav button::after{content:attr(title);font-size:10.5px;font-weight:700;white-space:nowrap}
+nav a svg,nav button svg{width:21px;height:21px}
+nav a.on,nav button.on{background:linear-gradient(180deg,rgba(34,201,138,.22),rgba(34,201,138,.06));
+  border-color:rgba(34,201,138,.4);color:var(--brand);box-shadow:none}
+nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(255,255,255,.05);color:var(--ink-2)}
+
+/* 8) عناصر صغيرة */
+.badge{background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--r-pill);
+  padding:4px 11px;font-size:12px;font-weight:700;color:var(--ink-2);display:inline-block}
+.badge.wait{background:#3a2a10;border-color:#5a4118;color:var(--gold)}
+.badge.ok{background:var(--brand-soft);border-color:rgba(34,201,138,.4);color:var(--brand)}
+.av{background:linear-gradient(160deg,#1d3352,#132441);border:1px solid var(--line-strong);color:var(--brand)}
+.star{color:#33445f}.star.on{color:var(--gold)}
+.num{color:var(--brand)}
+dl.kv>div{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0}
+dl.kv dt{color:var(--ink-3)}
+.divider{color:var(--ink-3)}
+#toast{background:#eaf1fb;color:#060b17}
+.live{background:var(--danger-soft);color:var(--danger);border:1px solid #4a2230;border-radius:var(--r-pill);padding:3px 10px;font-weight:800;font-size:12px}
+.pagebar{align-items:center;gap:10px;margin-bottom:14px}
+.skel-card{background:var(--surface)}
+.sk-line{background:linear-gradient(90deg,#15233b,#1d2c47,#15233b)}
+.theme-menu{background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;box-shadow:var(--shadow)}
+table tr{background:var(--surface);border-color:var(--line)}
+
+/* 9) المشغل: مفيش أي قاعدة هنا — صندوق الفيديو زي ما هو بالظبط */
+
+/* 10) لو الطالب طبع الصفحة، تطلع بيضا مقروءة */
+@media print{
+  body{background:#fff!important;padding:0}
+  header,nav,#toast{display:none!important}
+  .card{background:#fff!important;border:1px solid #ccc!important;box-shadow:none!important}
+  body,.card,h2,h3,td,th,dd,dt{color:#111!important}
+}
+
+

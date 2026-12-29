@@ -28,6 +28,10 @@ const av = u => (u.photo && u.role !== 'student') ? `<img class="av" src="${esc(
 /* أي رسالة خطأ من السيرفر بتتحول لعربي مفهوم قبل ما توصل للمستخدم */
 function arErr(msg){
   const m=String(msg||''),t=m.toLowerCase();
+  if(t.includes('invalid_credentials')||t.includes('invalid_grant')||t.includes('invalid login credentials'))
+    return 'الإيميل أو الباسورد غلط';
+  if(t.includes('email_not_confirmed')||t.includes('email not confirmed'))
+    return 'الإيميل لسه مش متفعل';
   if(t.includes('already been registered')||t.includes('already registered')||t.includes('user already exists')||t.includes('already exists'))
     return 'الإيميل ده متسجل قبل كده — جرّب إيميل تاني';
   if(t.includes('invalid email')||t.includes('email address is invalid')||t.includes('unable to validate email'))
@@ -54,15 +58,14 @@ async function admin(body){
   return data}
 
 async function load(){
-  const [p,c,s,r,po,v,l,st,hd,ph]=await Promise.all([
-    ok(sb.from('profiles').select('id,role,name,subject,photo_url,grade')), ok(sb.from('contacts').select('*')),
+  const [p,c,s,r,po,v,l,st,hd]=await Promise.all([
+    ok(sb.from('profiles').select('*')), ok(sb.from('contacts').select('*')),
     ok(sb.from('subscriptions').select('*')), ok(sb.from('ratings').select('*')),
     ok(sb.from('posts').select('*').order('created_at')), ok(sb.from('videos').select('*').order('created_at')),
     ok(sb.from('live').select('*')), ok(sb.rpc('teacher_stats')),
-    ok(sb.from('video_hidden').select('*')), ok(sb.rpc('contact_phones'))]);
+    ok(sb.from('video_hidden').select('*'))]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
-  const tel=Object.fromEntries((ph||[]).map(x=>[x.id,x]));
-  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:(tel[x.id]||{}).phone||'',alt_phone:(tel[x.id]||{}).alt_phone||'',grade:x.grade})),
+  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:x.phone,alt_phone:x.alt_phone,grade:x.grade})),
     subs:s.map(x=>({s:x.student_id,t:x.teacher_id,st:x.status||'approved',va:!!x.video_access,at:x.created_at})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),

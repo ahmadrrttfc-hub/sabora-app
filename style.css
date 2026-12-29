@@ -32,12 +32,18 @@
   /* خط */
   --fs-xs:12.5px; --fs-sm:13.5px; --fs-md:15.5px; --fs-lg:17px; --fs-xl:21px; --fs-2xl:27px;
 
+  /* حجم الخط: settings.js بيحط data-size على html، والمقاسات دي بتتحكم في كل النصوص */
+  /* (المقاس الافتراضي md = القيم اللي فوق) */
+
   /* ظل واحد */
   --shadow-sm:0 1px 2px rgba(15,30,25,.06);
   --shadow:0 1px 2px rgba(15,30,25,.06), 0 12px 28px -20px rgba(15,30,25,.45);
 
   color-scheme:light;
 }
+
+html[data-size="sm"]{--fs-xs:11px;--fs-sm:12px;--fs-md:13.5px;--fs-lg:15px;--fs-xl:18px;--fs-2xl:23px}
+html[data-size="lg"]{--fs-xs:14px;--fs-sm:15px;--fs-md:17.5px;--fs-lg:19px;--fs-xl:23.5px;--fs-2xl:30px}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){
   --brand:#54c79f; --brand-strong:#43b18b; --brand-soft:#16332b; --brand-ring:rgba(84,199,159,.3);
   --bg:#0b1512; --surface:#131f1b; --surface-2:#1a2925;
@@ -324,7 +330,7 @@ h1.brand::before{display:none}
 .vbox button.cback svg{transform:scaleX(-1)}
 .vbox.show button.cskip,.vbox.paused button.cskip{opacity:1;pointer-events:auto}
 .vbox button.cskip:hover:not(:disabled){background:rgba(0,0,0,.65)}
-.ctime{color:#fff;font-size:12px;font-weight:700;direction:ltr;flex:none;font-variant-numeric:tabular-nums}
+.ctime{color:#fff;font-size:calc(var(--fs-md) - 3.5px);font-weight:700;direction:ltr;flex:none;font-variant-numeric:tabular-nums}
 /* وضع ملء الشاشة: المشغل ياخد الشاشة كلها والفيديو بيتوسّط جواها بمقاسه */
 .vbox:fullscreen,.vbox:-webkit-full-screen{max-width:none;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;margin:0;
   background:#000;display:flex;align-items:center;justify-content:center}
@@ -346,10 +352,10 @@ h1.brand::before{display:none}
 .vbox .dpost .cplay{opacity:1;pointer-events:auto;position:static;transform:none;width:56px;height:56px}
 .vbox .dno{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;background:#0b1512;color:#fff}
 .vbox .dno[hidden]{display:none}
-.vbox .dno b{font-size:14px}
-.vbox .dno span{font-size:12px;color:#c9d6d1;line-height:1.6}
+.vbox .dno b{font-size:calc(var(--fs-md) - 1.5px)}
+.vbox .dno span{font-size:calc(var(--fs-md) - 3.5px);color:#c9d6d1;line-height:1.6}
 .dhint{pointer-events:none;position:absolute;top:8px;right:8px;left:52px;z-index:4;background:rgba(0,0,0,.72);color:#fff;
-  font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;line-height:1.5}
+  font-size:calc(var(--fs-md) - 3.5px);font-weight:700;padding:6px 10px;border-radius:10px;line-height:1.5}
 
 /* شاشات الموبايل العريضة: كارت الفيديو بعرض الصفحة، والمشغل الأفقي بعرض الكارت */
 @media (max-width:860px){
@@ -365,7 +371,7 @@ h1.brand::before{display:none}
 .vbox.drv:fullscreen .stage video,.vbox.drv:-webkit-full-screen .stage video{width:100%;height:100%;object-fit:contain}
 
 /* حالات الاشتراك: مستني موافقة / مشترك */
-.badge{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1.5}
+.badge{display:inline-block;font-size:calc(var(--fs-md) - 3.5px);font-weight:700;padding:4px 10px;border-radius:999px;line-height:1.5}
 .badge.wait{background:#fff4d6;color:#8a5b00;border:1px solid #f0d99b}
 .badge.ok{background:#e7f6ef;color:#0d6b52;border:1px solid #bfe6d6}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -423,7 +429,7 @@ nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(13,107,82,.07);co
 .theme-menu button[data-theme-pick="dark"]::before{background:#0b1512;border-color:#0b1512}
 
 /* ختم النسخة في قايمة اللون */
-.build-stamp{padding:7px 12px 4px;font-size:11px;color:var(--ink-3);border-top:1px solid var(--line);margin-top:4px;text-align:center;letter-spacing:.3px}
+.build-stamp{padding:7px 12px 4px;font-size:calc(var(--fs-md) - 4.5px);color:var(--ink-3);border-top:1px solid var(--line);margin-top:4px;text-align:center;letter-spacing:.3px}
 .update-menu{min-width:210px}
 .update-menu .um-t{padding:8px 12px 10px;font-size:var(--fs-sm);line-height:1.65;color:var(--ink)}
 .update-menu .um-go{background:var(--brand);color:#fff;justify-content:center;margin-top:2px}
@@ -442,7 +448,7 @@ nav a:hover:not(.on),nav button:hover:not(.on){background:rgba(13,107,82,.07);co
 .gbtn.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
 .gbtn.on .gc{color:var(--brand)}
 @media (max-width:560px){.gbtn{flex:1 1 calc(50% - 4px);min-width:0}}
-.gbtn .gopen{font-size:11px;color:var(--brand);font-weight:700;opacity:.9}
+.gbtn .gopen{font-size:calc(var(--fs-md) - 4.5px);color:var(--brand);font-weight:700;opacity:.9}
 
 /* التكبير على الموبايل: يملأ الشاشة بغض النظر عن المتصفح */
 .vbox:fullscreen,.vbox:-webkit-full-screen{position:fixed;inset:0;z-index:99999;background:#000;width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0}
@@ -465,7 +471,7 @@ html.pfs-on{overflow:hidden}
   font:600 12px/1.2 'Noto Sans Arabic','Segoe UI',Tahoma,sans-serif;color:#fff;opacity:.36;
   mix-blend-mode:difference;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;
   max-width:78%;overflow:hidden;text-overflow:ellipsis;transition:left .9s linear,top .9s linear,opacity .9s linear}
-.vbox.pfs .vwn{font-size:15px}
+.vbox.pfs .vwn{font-size:calc(var(--fs-md) - 0.5px)}
 
 /* ===== انتقالات سلسة بين الصفحات ===== */
 @view-transition{navigation:auto}

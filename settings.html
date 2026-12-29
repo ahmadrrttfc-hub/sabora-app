@@ -6,10 +6,10 @@
 <title>حصة | الإعدادات</title>
 <link rel="icon" type="image/svg+xml" href="logo-icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261225-48" rel="stylesheet">
-<link href="theme.css?v=2" rel="stylesheet">
+<link href="style.css?v=20261229-51" rel="stylesheet">
+<link href="theme.css?v=3" rel="stylesheet">
 <link href="light.css?v=2" rel="stylesheet">
-<script src="settings.js?v=1"></script>
+<script src="settings.js?v=2"></script>
 </head>
 <body>
 <header><h1 class="brand"><img src="logo-lockup-glow.svg?v=2" alt="حصة" class="brand-logo"></h1><div class="row" id="who"></div></header>
@@ -36,15 +36,6 @@
   </section>
 
   <section class="card">
-    <h2>لون التمييز</h2>
-    <div class="seg" id="segAccent">
-      <button data-accent="green"><span class="dot" style="background:#22c98a"></span>أخضر</button>
-      <button data-accent="blue"><span class="dot" style="background:#3b82f6"></span>أزرق</button>
-      <button data-accent="purple"><span class="dot" style="background:#8b5cf6"></span>بنفسجي</button>
-    </div>
-  </section>
-
-  <section class="card">
     <h2>اللغة</h2>
     <div class="seg" id="segLang">
       <button data-lang="ar" class="on">عربي</button>
@@ -55,27 +46,25 @@
 </main>
 <div id="toast" role="status"></div>
 <style>
-  .hint{color:var(--ink-3);font-size:13px;margin:6px 0 12px}
+  .hint{color:var(--ink-3);font-size:calc(var(--fs-md) - 2.5px);margin:6px 0 12px}
   .preview{color:var(--ink-2);margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
   .seg{display:flex;gap:8px;flex-wrap:wrap}
   .seg button{flex:1 1 90px;min-height:46px;font-weight:700}
   .seg button.on{background:linear-gradient(180deg,#33e2a0,#16b47a);color:#04140f;border-color:transparent}
   html[data-theme="light"] .seg button.on{color:#fff}
   .seg button:disabled{opacity:.45}
-  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
-</style>
+  </style>
 <script>
 (function(){
-  var S=window.HESSA_SETTINGS||{size:'md',theme:'dark',accent:'green'};
+  var S=window.HESSA_SETTINGS||{size:'md',theme:'dark'};
   function paint(){
+    S=S||window.HESSA_SETTINGS||{size:'md',theme:'dark'};
     document.querySelectorAll('#segSize button').forEach(function(b){b.classList.toggle('on',b.dataset.size===S.size)});
     document.querySelectorAll('#segTheme button').forEach(function(b){b.classList.toggle('on',b.dataset.theme===S.theme)});
-    document.querySelectorAll('#segAccent button').forEach(function(b){b.classList.toggle('on',b.dataset.accent===S.accent)});
   }
   function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},1800)}
   document.getElementById('segSize').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S=window.hessaSaveSettings({size:b.dataset.size});paint();toast('تم تغيير حجم الخط')});
   document.getElementById('segTheme').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S=window.hessaSaveSettings({theme:b.dataset.theme});paint();toast('تم تغيير لون المنصة')});
-  document.getElementById('segAccent').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S=window.hessaSaveSettings({accent:b.dataset.accent});paint();toast('تم تغيير لون التمييز')});
   var back=document.getElementById('backLink');
   try{var r=localStorage.getItem('hessa.lastRole');if(r&&r!=='settings')back.href=({admin:'admin.html',teacher:'teacher.html',student:'student.html'})[r]||'index.html'}catch(e){}
   paint();

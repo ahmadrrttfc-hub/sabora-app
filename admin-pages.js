@@ -39,7 +39,7 @@ ${T?'<div class="field"><label for="nSub">المادة</label><input id="nSub" p
 /* ===== قايمة الطلاب أو المدرسين: قايمة + زر إضافة بس ===== */
 function people(role){const T=role==='teacher';const list=by(role);
 return `<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="${T?'admin-teacher-new.html':'admin-student-new.html'}">+ ${T?'إضافة مدرس':'إضافة طالب'}</a><span class="mute">${list.length} ${T?'مدرس':'طالب'}</span></div>
-<div class="card"><h2>${T?'المدرسون':'الطلاب'}</h2><div class="scroll"><table><tr><th>الاسم</th><th>البريد</th>${T?'<th>المادة</th>':'<th>الصف</th><th>التليفون</th>'}<th></th></tr>${list.map(x=>`<tr><td data-label="الاسم">${esc(x.name)}</td><td data-label="البريد" dir="ltr">${esc(x.email)}</td>${T?`<td data-label="المادة">${esc(x.subject||'—')}</td>`:`<td data-label="الصف">${esc(x.grade||'—')}</td><td data-label="التليفون" dir="ltr">${esc(x.phone||'—')}</td>`}<td class="acts"><a class="btn" href="admin-user-edit.html?id=${encodeURIComponent(x.id)}">تعديل</a> <button class="d" data-a="delUser" data-id="${x.id}">${shown.del===x.id?'تأكيد الحذف':'حذف'}</button></td></tr>`).join('')}</table></div></div>`}
+<div class="card"><h2>${T?'المدرسون':'الطلاب'}</h2><div class="scroll"><table><tr><th>الاسم</th><th>البريد</th>${T?'<th>المادة</th>':'<th>الصف</th><th>رقم ولي الأمر</th>'}<th></th></tr>${list.map(x=>`<tr><td data-label="الاسم">${esc(x.name)}</td><td data-label="البريد" dir="ltr">${esc(x.email)}</td>${T?`<td data-label="المادة">${esc(x.subject||'—')}</td>`:`<td data-label="الصف">${esc(x.grade||'—')}</td><td data-label="رقم ولي الأمر" dir="ltr">${esc(x.phone||'—')}</td>`}<td class="acts"><a class="btn" href="admin-user-edit.html?id=${encodeURIComponent(x.id)}">تعديل</a> <button class="d" data-a="delUser" data-id="${x.id}">${shown.del===x.id?'تأكيد الحذف':'حذف'}</button></td></tr>`).join('')}</table></div></div>`}
 
 /* ===== تعديل بيانات مستخدم — صفحة لوحده ===== */
 function editUser(){const id=new URLSearchParams(location.search).get('id');const x=D.users.find(u=>u.id===id);
@@ -48,8 +48,8 @@ const T=x.role==='teacher';
 return `<div class="card"><h2>تعديل بيانات ${esc(x.name)}</h2><form class="stack two" onsubmit="return false">
 <div class="field"><label for="edName">الاسم</label><input id="edName" maxlength="80" value="${esc(x.name)}"></div>
 <div class="field"><label for="edEmail">البريد الإلكتروني</label><input id="edEmail" type="email" dir="ltr" value="${esc(x.email||'')}"></div>
-<div class="field"><label for="edPhone">رقم التليفون</label><input id="edPhone" type="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(x.phone||'')}"></div>
-<div class="field"><label for="edAlt">رقم تليفون احتياطي</label><input id="edAlt" type="tel" dir="ltr" placeholder="اختياري" value="${esc(x.alt_phone||'')}"></div>
+<div class="field"><label for="edPhone">${T?'رقم التليفون':'رقم ولي الأمر'}</label><input id="edPhone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(x.phone||'')}"><span class="hint">${T?'اختياري':'مطلوب'} — ١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015.</span><p class="err" id="edPhoneErr" role="alert"></p></div>
+<div class="field"><label for="edAlt">رقم الواتساب</label><input id="edAlt" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(x.alt_phone||'')}"><span class="hint">اختياري — رقم الواتساب اللي عليه التواصل، لو مختلف عن ${T?'رقم التليفون':'رقم ولي الأمر'}.</span><p class="err" id="edAltErr" role="alert"></p></div>
 ${T?`<div class="field"><label for="edSubject">المادة</label><input id="edSubject" maxlength="60" value="${esc(x.subject||'')}"></div>`:`<div class="field"><label for="edGrade">الصف الدراسي</label><select id="edGrade"><option value="">من غير صف</option>${gradeOpts(x.grade)}</select></div>`}
 <div class="field wide"><label>الصورة الشخصية</label><div class="row">${x.photo?`<img class="av" src="${esc(x.photo)}" alt="">`:`<span class="av">${esc((x.name||'?')[0]||'?')}</span>`}<button type="button" class="btn" data-a="photoPickAdmin">تغيير الصورة</button><input id="edPhoto" type="file" accept="image/*" hidden onchange="return savePhotoFor('${x.id}')"><span class="mute">بتتصغّر ١٦٠×١٦٠ أوتوماتيك.</span></div></div>
 <div class="field"><label for="edPass">كلمة مرور جديدة</label><input id="edPass" type="password" autocomplete="new-password" placeholder="سيبها فاضية لو مش هتغيّرها"><span class="hint">٨ أحرف على الأقل.</span></div>
@@ -88,7 +88,25 @@ add:async({v})=>{const box=$('fErr');if(box)box.textContent='';
 },
 saveEdit:async({id})=>{const box=$('edErr');if(box)box.textContent='';
   const val=i=>{const el=$(i);return el?el.value.trim():undefined};
-  const body={action:'update',id,name:val('edName'),email:val('edEmail'),phone:val('edPhone'),alt_phone:val('edAlt'),password:val('edPass')||''};
+  /* نفس تحقق التسجيل: مصري ١١ رقم يبدأ بـ 010/011/012/015، والواتساب اختياري ومختلف عن رقم ولي الأمر */
+  const EG=/^01[0125][0-9]{8}$/;
+  const nrm=s=>{let d=String(s||'').replace(/[^0-9]/g,'');
+    if(d.startsWith('0020'))d=d.slice(4);
+    if(d.startsWith('20')&&d.length===12)d=d.slice(2);
+    if(d.length===10&&d.startsWith('1'))d='0'+d;
+    return d};
+  const setE=(i,m)=>{const el=$(i);if(el)el.textContent=m||''};
+  const phone=nrm(val('edPhone')),alt=nrm(val('edAlt'));
+  const target=D.users.find(x=>x.id===id),isStudent=!target||target.role==='student';
+  const PH='رقم ولي الأمر لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015',
+        AL='رقم الواتساب مش صحيح — لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015';
+  setE('edPhoneErr','');setE('edAltErr','');
+  const stop=(msg,errId)=>{if(box)box.textContent=msg;setE(errId,msg);const el=$(errId==='edPhoneErr'?'edPhone':'edAlt');if(el)el.focus();toast('شوف الرسالة تحت الحقل',6000);return false};
+  if(!phone&&isStudent)return stop('كمّل رقم ولي الأمر الأول','edPhoneErr');
+  if(phone&&!EG.test(phone))return stop(PH,'edPhoneErr');
+  if(alt&&!EG.test(alt))return stop(AL,'edAltErr');
+  if(alt&&alt===phone)return stop('رقم الواتساب لازم يكون مختلف عن رقم ولي الأمر','edAltErr');
+  const body={action:'update',id,name:val('edName'),email:val('edEmail'),phone,alt_phone:alt,password:val('edPass')||''};
   if($('edGrade'))body.grade=val('edGrade');
   if($('edSubject'))body.subject=val('edSubject');
   try{await admin(body);const u=D.users.find(x=>x.id===id);

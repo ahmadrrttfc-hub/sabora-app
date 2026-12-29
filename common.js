@@ -58,14 +58,15 @@ async function admin(body){
   return data}
 
 async function load(){
-  const [p,c,s,r,po,v,l,st,hd]=await Promise.all([
-    ok(sb.from('profiles').select('*')), ok(sb.from('contacts').select('*')),
+  const [p,c,s,r,po,v,l,st,hd,ph]=await Promise.all([
+    ok(sb.from('profiles').select('id,role,name,subject,photo_url,grade')), ok(sb.from('contacts').select('*')),
     ok(sb.from('subscriptions').select('*')), ok(sb.from('ratings').select('*')),
     ok(sb.from('posts').select('*').order('created_at')), ok(sb.from('videos').select('*').order('created_at')),
     ok(sb.from('live').select('*')), ok(sb.rpc('teacher_stats')),
-    ok(sb.from('video_hidden').select('*'))]);
+    ok(sb.from('video_hidden').select('*')), ok(sb.rpc('contact_phones'))]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
-  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:x.phone,alt_phone:x.alt_phone,grade:x.grade})),
+  const tel=Object.fromEntries((ph||[]).map(x=>[x.id,x]));
+  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:(tel[x.id]||{}).phone||'',alt_phone:(tel[x.id]||{}).alt_phone||'',grade:x.grade})),
     subs:s.map(x=>({s:x.student_id,t:x.teacher_id,st:x.status||'approved',va:!!x.video_access,at:x.created_at})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),

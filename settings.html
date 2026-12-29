@@ -35,14 +35,6 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2>اللغة</h2>
-    <div class="seg" id="segLang">
-      <button data-lang="ar" class="on">عربي</button>
-      <button data-lang="en" disabled>English</button>
-    </div>
-    <p class="hint">اللغة الإنجليزية لسه مش متاحة — قريباً.</p>
-  </section>
 </main>
 <div id="toast" role="status"></div>
 <style>
@@ -52,7 +44,6 @@
   .seg button{flex:1 1 90px;min-height:46px;font-weight:700}
   .seg button.on{background:linear-gradient(180deg,#33e2a0,#16b47a);color:#04140f;border-color:transparent}
   html[data-theme="light"] .seg button.on{color:#fff}
-  .seg button:disabled{opacity:.45}
   </style>
 <script>
 (function(){

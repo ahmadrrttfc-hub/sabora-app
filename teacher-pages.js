@@ -42,7 +42,6 @@ function videoUpload(){return `<div class="card"><h2>رفع فيديو</h2>
 <div class="field wide"><label for="vFile">ملف الفيديو</label><input id="vFile" type="file" accept="video/*"><span class="hint">الحد الأقصى ٥٠ ميجا للملف.</span></div>
 <div class="field"><label for="vGrade">الصف الدراسي</label><select id="vGrade"><option value="">اختر الصف</option>${gradeOpts('')}</select><span class="hint">الفيديو هيظهر لطلاب الصف ده بس.</span></div>
 <div class="field wide"><label class="chk"><input id="vVert" type="checkbox"> <span>الفيديو طولي (Short / عمودي)</span></label><span class="hint">سيبها فاضية لو الفيديو عريض عادي.</span></div>
-<div class="field wide"><label class="chk"><input id="lVert" type="checkbox"> <span>الفيديو طولي (Short / عمودي)</span></label><span class="hint">بيتظبط لوحده مع لينكات shorts — علّمها لو اللينك youtu.be لفيديو طولي.</span></div>
 <p class="err wide" id="lErr" role="alert"></p>
 <div class="row wide"><button type="button" class="p" data-a="upload">رفع الفيديو</button><a class="back" href="teacher-videos.html">إلغاء</a></div>
 </form></div>`}

@@ -9,14 +9,47 @@
 <link rel="icon" sizes="512x512" href="favicon-512.png">
 <link rel="apple-touch-icon" href="favicon-512.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link href="style.css?v=20261225-48" rel="stylesheet">
+<link href="style.css?v=20261229-50" rel="stylesheet">
 <link href="theme.css?v=2" rel="stylesheet">
-<link href="light.css?v=2" rel="stylesheet">
+<link href="light.css?v=3" rel="stylesheet">
 <script src="settings.js?v=2"></script>
 </head>
 <body>
 <header><h1 class="brand"><img src="logo-lockup-glow.svg?v=2" alt="حصة" class="brand-logo"></h1><div class="row" id="who"></div></header>
 <main class="auth" id="app">
+  <section class="auth-hero" id="authHero" aria-label="شكل توضيحي: مدرس بيشرح على السبورة وطالب بيذاكر على اللابتوب">
+    <svg class="hero-art" viewBox="0 0 600 450" role="img" aria-label="مدرس بيشرح على الشاشة وطالب بيذاكر على اللابتوب">
+      <path class="blob" d="M120 90C220 0 330 90 450 70s140 110 80 200-70 140-230 120S40 330 80 250 50 150 120 90Z"/>
+      <rect class="bezel" x="240" y="50" width="320" height="220" rx="14"/>
+      <rect class="board" x="250" y="82" width="300" height="150" fill="var(--brand)"/>
+      <g class="leds"><circle cx="265" cy="66" r="5"/><circle cx="282" cy="66" r="5"/><circle cx="299" cy="66" r="5"/></g>
+      <path class="chalk draw" d="M270 180V105M270 180h110M272 175q35 0 55-35t45-40"/>
+      <path class="chalk draw" d="M275 205h90M275 218h60"/>
+      <path class="ink" fill="#3f5d57" d="M420 232q0-70 55-70t55 70Z"/>
+      <circle class="skin" cx="475" cy="135" r="28"/>
+      <path class="hair" d="M445 160q-10-60 32-60t30 62l-10-35q-20 12-42 6Z"/>
+      <path class="line" fill="none" d="M466 147q9 7 18 0M432 185l-40-30"/>
+      <circle class="face" cx="466" cy="134" r="2"/><circle class="face" cx="485" cy="134" r="2"/>
+      <path class="chalk" d="M265 252h270"/>
+      <circle class="dot" cx="270" cy="252" r="6"/>
+      <path class="hand" d="M105 320 75 230q-6-22 8-22t18 25l30 70Z"/>
+      <path class="ink" fill="#f4b740" d="M90 390q0-110 80-110t85 110Z"/>
+      <circle class="skin" cx="172" cy="240" r="42"/>
+      <path class="hair" d="M128 245q-8-60 45-58t45 42q-30 2-52-20-8 24-38 36Z"/>
+      <circle class="face" cx="164" cy="244" r="3"/><circle class="face" cx="192" cy="244" r="3"/>
+      <path class="line" fill="none" d="M167 261q12 9 24 0"/>
+      <path class="laptop" fill="#77c3b4" d="M250 385l30-90h115l-30 90Z"/>
+      <circle class="key" cx="322" cy="340" r="11"/>
+      <path class="play" fill="var(--brand)" d="M318 334l11 6-11 6Z"/>
+      <rect class="floor" x="50" y="388" width="480" height="20" rx="6"/>
+      <path class="ink" fill="var(--brand)" d="M440 388v-18h70v18ZM448 370v-16h60v16Z"/>
+    </svg>
+    <p class="hero-msg" id="heroMsg" aria-live="polite">دوس على «ابدأ الحصة» وشوف الشرح</p>
+    <div class="hero-actions">
+      <button type="button" class="hbtn on" id="heroPlay">ابدأ الحصة</button>
+      <button type="button" class="hbtn" id="heroAsk">ارفع إيدك</button>
+    </div>
+  </section>
   <section class="card auth-card">
     <h2>إنشاء حساب جديد</h2>
     <span class="mute">الحساب بيبدأ كطالب. حساب المدرس بتضيفه الإدارة.</span>
@@ -131,6 +164,18 @@ $('rf').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
 ['nName','nEmail','nPass','nPass2','nPhone','nGrade','nAlt'].forEach(id=>{
   const el=$(id);el.addEventListener('blur',()=>check());
   el.addEventListener('input',()=>{if(el.getAttribute('aria-invalid')==='true')check()})});
+</script>
+<script>
+(function(){
+  var s=document.getElementById('authHero');if(!s)return;
+  var m=document.getElementById('heroMsg'),p=document.getElementById('heroPlay'),a=document.getElementById('heroAsk');
+  p.addEventListener('click',function(){var on=s.classList.toggle('on');
+    p.textContent=on?'امسح السبورة':'ابدأ الحصة';
+    m.textContent=on?'الشرح شغال على السبورة':'السبورة اتمسحت';});
+  a.addEventListener('click',function(){var up=s.classList.toggle('up');
+    a.textContent=up?'نزّل إيدك':'ارفع إيدك';
+    m.textContent=up?'سؤالك وصل للمدرس':'تمام، كمّل الحصة';});
+})();
 </script>
 </body>
 </html>

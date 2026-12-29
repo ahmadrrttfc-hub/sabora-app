@@ -19,4 +19,5 @@ html[data-theme="light"] #toast{background:#0f1d18;color:#fff}
 html[data-theme="light"] .skel-card{background:var(--surface-2)}
 html[data-theme="light"] table tr{background:var(--surface)}
 :root[data-theme="light"] .brand-logo{display:none}
-:root[data-theme="light"] h1.brand::before{content:"";display:block;width:83px;height:28px;flex:none;background:url("logo-lockup-glow-light.svg?v=1") no-repeat center/contain}
+:root[data-theme="light"] h1.brand::before{content:"";display:block;width:81px;height:38px;flex:none;background:url("logo-lockup-glow-light.svg?v=2") no-repeat center/contain}
+@media (max-width:700px){:root[data-theme="light"] h1.brand::before{width:72px;height:34px}}

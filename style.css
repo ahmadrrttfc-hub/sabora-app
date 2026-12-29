@@ -284,8 +284,8 @@ html.in-app .vbox .ctrls{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 /* ===== لوجو «حصة» في الهيدر ===== */
 h1.brand{gap:0}
 h1.brand::before{display:none}
-.brand-logo{height:30px;width:auto;display:block}
-@media (max-width:700px){.brand-logo{height:28px}}
+.brand-logo{height:38px;width:auto;display:block}
+@media (max-width:700px){.brand-logo{height:34px}}
 
 /* زر التكبير تحت الفيديو + مشغل المنصة (يوتيوب IFrame API) */
 .fsbtn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);
@@ -486,3 +486,32 @@ html.pg-out body{opacity:0;transition:opacity .11s ease}
   #app.first>.card,html.pg-out body{animation:none;transition:none}
   .sk-line{animation:none}
 }
+
+/* ===== الصورة التفاعلية في صفحة الدخول والتسجيل ===== */
+.auth-hero{margin:0 0 var(--sp-5);padding:var(--sp-4) var(--sp-4) var(--sp-3);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.auth-hero .hero-art{display:block;width:100%;height:auto;max-height:320px;margin:0 auto}
+.auth-hero .hero-art .blob{fill:var(--brand-soft);opacity:.75}
+.auth-hero .hero-art .bezel{fill:#0b1524}
+.auth-hero .hero-art .leds circle{fill:#3d4f68}
+.auth-hero .hero-art .chalk{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.auth-hero .hero-art .line{stroke:var(--ink-2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.auth-hero .hero-art .skin{fill:#f2c7a5}
+.auth-hero .hero-art .hair{fill:#2b2b33}
+.auth-hero .hero-art .face{fill:#1b1b22}
+.auth-hero .hero-art .laptop{stroke:var(--ink-2);stroke-width:2}
+.auth-hero .hero-art .key{fill:#fff}
+.auth-hero .hero-art .floor{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:2}
+.auth-hero .hero-art .dot{fill:#fff;transition:transform 2.2s linear}
+.auth-hero .hero-art .hand{fill:#f2c7a5;opacity:0;transition:opacity .4s}
+.auth-hero .hero-art .chalk.draw{stroke-dasharray:400;stroke-dashoffset:400;transition:stroke-dashoffset 2.2s}
+.auth-hero.on .hero-art .chalk.draw{stroke-dashoffset:0}
+.auth-hero.on .hero-art .dot{transform:translateX(260px)}
+.auth-hero.up .hero-art .hand{opacity:1}
+.auth-hero .hero-msg{min-height:1.3em;margin:var(--sp-2) 0 var(--sp-2);text-align:center;
+  font-weight:700;font-size:var(--fs-sm);color:var(--ink-2)}
+.auth-hero .hero-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.auth-hero .hbtn{min-height:36px;padding:5px 16px;font-size:var(--fs-sm);border-radius:var(--r-pill);
+  background:transparent;border:1px solid var(--line-strong);color:var(--ink-2)}
+.auth-hero .hbtn.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+@media (prefers-reduced-motion:reduce){.auth-hero *{transition:none!important}}

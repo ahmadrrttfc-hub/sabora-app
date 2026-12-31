@@ -4,7 +4,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{
   auth:{ storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
 });
 
-let D = {users:[],subs:[],ratings:[],posts:[],videos:[],hidden:[],live:{},stats:{}}, me = null, tab = 'home', shown = {};
+let D = {users:[],subs:[],ratings:[],posts:[],videos:[],hidden:[],live:{},stats:{},grants:[]}, me = null, tab = 'home', shown = {};
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const user = id => D.users.find(u => u.id === id);
@@ -58,22 +58,24 @@ async function admin(body){
   return data}
 
 async function load(){
-  const [p,c,s,r,po,v,l,st,hd,ph]=await Promise.all([
-    ok(sb.from('profiles').select('id,role,name,subject,photo_url,grade')), ok(sb.from('contacts').select('*')),
+  const [p,c,s,r,po,v,l,st,hd,ph,gr]=await Promise.all([
+    ok(sb.from('profiles').select('id,role,name,subject,photo_url,grade,suspended')), ok(sb.from('contacts').select('*')),
     ok(sb.from('subscriptions').select('*')), ok(sb.from('ratings').select('*')),
     ok(sb.from('posts').select('*').order('created_at')), ok(sb.from('videos').select('*').order('created_at')),
     ok(sb.from('live').select('*')), ok(sb.rpc('teacher_stats')),
-    ok(sb.from('video_hidden').select('*')), ok(sb.rpc('contact_phones'))]);
+    ok(sb.from('video_hidden').select('*')), ok(sb.rpc('contact_phones')),
+    ok(sb.from('staff_grants').select('*'))]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
   const tel=Object.fromEntries((ph||[]).map(x=>[x.id,x]));
-  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:(tel[x.id]||{}).phone||'',alt_phone:(tel[x.id]||{}).alt_phone||'',grade:x.grade})),
+  D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:(tel[x.id]||{}).phone||'',alt_phone:(tel[x.id]||{}).alt_phone||'',grade:x.grade,suspended:!!x.suspended})),
     subs:s.map(x=>({s:x.student_id,t:x.teacher_id,st:x.status||'approved',va:!!x.video_access,at:x.created_at})),
     ratings:r.map(x=>({s:x.student_id,t:x.teacher_id,v:x.stars})),
     posts:po.map(x=>({id:x.id,by:x.author_id,text:x.body,at:x.created_at})),
     videos:v.map(x=>({id:x.id,t:x.teacher_id,title:x.title,path:x.path,src:x.source||'file',url:x.url||'',vertical:!!x.vertical,grade:x.grade||'',intro:!!x.intro})),
     hidden:hd.map(x=>({v:x.video_id,s:x.student_id})),
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
-    stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}]))};
+    stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}])),
+    grants:(gr||[]).map(x=>({s:x.staff_id,t:x.teacher_id,videos:!!x.can_videos,exams:!!x.can_exams,active:x.active!==false}))};
   saveSnap()}
 
 /* ===== الفيديو: كل نوع مصدر (يوتيوب / درايف / ملف على التخزين) ليه كائن مستقل في video-sources.js ===== */
@@ -99,7 +101,7 @@ ${[...D.posts].reverse().map(p=>{const w=user(p.by)||{name:'حساب محذوف'
 /* فورم المنشور في صفحة لوحده */
 const postForm=()=>`<div class="card"><h2>منشور جديد</h2><form onsubmit="return false"><div class="field wide"><label for="post">نص المنشور</label><textarea id="post" placeholder="اكتب الخبر أو الإعلان"></textarea></div><div class="row"><button class="p" data-a="post">نشر</button><a class="back" href="#" onclick="history.back();return false">إلغاء</a></div></form></div>`;
 
-const PAGE={admin:'admin.html',teacher:'teacher.html',student:'student.html'};
+const PAGE={admin:'admin.html',teacher:'teacher.html',student:'student.html',staff:'staff.html'};
 async function myRole(id){return (await ok(sb.from('profiles').select('role').eq('id',id).single())).role}
 async function goHome(id){location.href=PAGE[await myRole(id)]}
 async function logout(){try{sessionStorage.removeItem(SNAP)}catch(e){}await sb.auth.signOut();location.href='index.html'}
@@ -118,9 +120,10 @@ book:'<path d="M12 6.6C10.4 5.2 8.4 4.5 6 4.5H3.5v13H6c2.4 0 4.4.7 6 2 1.6-1.3 3
 user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/>'
 };
 const NAVS={
-  admin:[['admin.html','الصفحة العامة','home'],['admin-stats.html','الإحصائيات','stats'],['admin-teacher-lists.html','قوائم المدرسين','list'],['admin-teachers.html','المدرسون','users'],['admin-students.html','الطلاب','cap'],['admin-exams.html','الامتحانات','exams']],
+  admin:[['admin.html','الصفحة العامة','home'],['admin-stats.html','الإحصائيات','stats'],['admin-teacher-lists.html','قوائم المدرسين','list'],['admin-teachers.html','المدرسون','users'],['admin-students.html','الطلاب','cap'],['admin-staff.html','الأدمنة','user'],['admin-exams.html','الامتحانات','exams']],
   teacher:[['teacher.html','الصفحة العامة','home'],['teacher-students.html','طلابي والبث','users'],['teacher-videos.html','فيديوهاتي','video'],['teacher-board.html','السبورة','board'],['teacher-exams.html','الامتحانات','exams']],
-  student:[['student.html','الصفحة العامة','home'],['student-teachers.html','المدرسون','users'],['student-lessons.html','دروسي','book'],['student-exams.html','الامتحانات','exams'],['student-profile.html','صفحتي','user']]
+  student:[['student.html','الصفحة العامة','home'],['student-teachers.html','المدرسون','users'],['student-lessons.html','دروسي','book'],['student-exams.html','الامتحانات','exams'],['student-profile.html','صفحتي','user']],
+  staff:[['staff.html','مدرسيني','users'],['staff-videos.html','الفيديوهات','video'],['staff-exams.html','الامتحانات','exams']]
 };
 let curRole='',curPage='';
 function navHTML(page){const l=NAVS[curRole]||[];return `<nav>${l.map(([h,n,i])=>`<a href="${h}" class="${h===page?'on':''}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]||''}</svg></a>`).join('')}</nav>`}
@@ -240,6 +243,9 @@ async function mount(role,opts){
     const r=await myRole(me);
     if(r!==role){location.replace(PAGE[r]);return}
     await load();
+    const meU=user(me);
+    if(meU&&meU.suspended){toast('الحساب موقوف — كلّم الإدارة',9000);await sb.auth.signOut();
+      setTimeout(()=>location.replace('index.html'),1200);return}
   }catch(e){toast('تعذر الاتصال بالسيرفر: '+e.message);return}
   render();
 

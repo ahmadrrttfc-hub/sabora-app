@@ -2,7 +2,8 @@
 function adminHome(u){
   return `<div class="grid">${sumCard('admin-students.html','الطلاب',by('student').length)}
 ${sumCard('admin-teachers.html','المدرسون',by('teacher').length)}
-${sumCard('admin-stats.html','الاشتراكات',D.subs.length,'عدد الاشتراكات النشطة')}</div>` + home(u);
+${sumCard('admin-stats.html','الاشتراكات',D.subs.length,'عدد الاشتراكات النشطة')}
+${sumCard('admin-staff.html','الأدمنة',by('staff').length,'حسابات بصلاحيات من الإدارة')}</div>` + home(u);
 }
 
 

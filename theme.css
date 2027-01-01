@@ -215,7 +215,7 @@ html[data-theme="dark"] .quick-m .q:hover{background:rgba(255,255,255,.075);bord
 :root[data-theme="dark"] #hdrnav nav a.on,:root[data-theme="dark"] #hdrnav nav button.on{
   background:rgba(56,225,162,.13);color:#DDFFF1}
 }
-:root[data-theme="dark"] .hs .post-h .av{background:linear-gradient(160deg,#63F2C0,#16B87F)}
+:root[data-theme="dark"] .hs .post-h .av{background:linear-gradient(160deg,#63F2C0,#16B87F);color:#04140F;-webkit-text-fill-color:#04140F}
 :root[data-theme="dark"] .hs .post-h .av.warm{background:linear-gradient(160deg,#FFD79A,#C9903C)}
 :root[data-theme="dark"] .hs .sec-h h2{color:#EFF6F3}
 :root[data-theme="dark"] #who .av{background:linear-gradient(160deg,#63F2C0,#16B87F)}

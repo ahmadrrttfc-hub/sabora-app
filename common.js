@@ -4,7 +4,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{
   auth:{ storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
 });
 
-let D = {users:[],subs:[],ratings:[],posts:[],videos:[],hidden:[],live:{},stats:{},grants:[]}, me = null, tab = 'home', shown = {};
+let D = {users:[],subs:[],ratings:[],posts:[],videos:[],hidden:[],live:{},stats:{},grants:[],ann:[]}, me = null, tab = 'home', shown = {};
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const user = id => D.users.find(u => u.id === id);
@@ -57,14 +57,17 @@ async function admin(body){
   if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(arErr(m))}
   return data}
 
+/* الإعلانات: لو الجدول لسه ماتعملش في الداتابيز، الصفحة بتشتغل عادي من غيره */
+const annLoad=()=>sb.from('announcements').select('*').order('created_at',{ascending:false})
+  .then(r=>(r&&!r.error&&Array.isArray(r.data))?r.data:[]).catch(()=>[]);
 async function load(){
-  const [p,c,s,r,po,v,l,st,hd,ph,gr]=await Promise.all([
+  const [p,c,s,r,po,v,l,st,hd,ph,gr,an]=await Promise.all([
     ok(sb.from('profiles').select('id,role,name,subject,photo_url,grade,suspended')), ok(sb.from('contacts').select('*')),
     ok(sb.from('subscriptions').select('*')), ok(sb.from('ratings').select('*')),
     ok(sb.from('posts').select('*').order('created_at')), ok(sb.from('videos').select('*').order('created_at')),
     ok(sb.from('live').select('*')), ok(sb.rpc('teacher_stats')),
     ok(sb.from('video_hidden').select('*')), ok(sb.rpc('contact_phones')),
-    ok(sb.from('staff_grants').select('*'))]);
+    ok(sb.from('staff_grants').select('*')), annLoad()]);
   const mail=Object.fromEntries(c.map(x=>[x.id,x.email]));
   const tel=Object.fromEntries((ph||[]).map(x=>[x.id,x]));
   D={users:p.map(x=>({id:x.id,role:x.role,name:x.name,subject:x.subject,photo:x.photo_url,email:mail[x.id],phone:(tel[x.id]||{}).phone||'',alt_phone:(tel[x.id]||{}).alt_phone||'',grade:x.grade,suspended:!!x.suspended})),
@@ -75,7 +78,9 @@ async function load(){
     hidden:hd.map(x=>({v:x.video_id,s:x.student_id})),
     live:Object.fromEntries(l.filter(x=>Date.now()-new Date(x.started_at||0).getTime()<LIVE_TTL).map(x=>[x.teacher_id,x.room])),
     stats:Object.fromEntries(st.map(x=>[x.teacher_id,{subs:+x.subs,votes:+x.votes,avg:+x.average}])),
-    grants:(gr||[]).map(x=>({s:x.staff_id,t:x.teacher_id,videos:!!x.can_videos,exams:!!x.can_exams,active:x.active!==false}))};
+    grants:(gr||[]).map(x=>({s:x.staff_id,t:x.teacher_id,videos:!!x.can_videos,exams:!!x.can_exams,active:x.active!==false})),
+    ann:an.map(x=>({id:x.id,title:x.title,body:x.body,image_url:x.image_url,link_url:x.link_url,audience:x.audience,
+      active:x.active!==false,starts_at:x.starts_at,ends_at:x.ends_at,created_at:x.created_at}))};
   saveSnap()}
 
 /* ===== الفيديو: كل نوع مصدر (يوتيوب / درايف / ملف على التخزين) ليه كائن مستقل في video-sources.js ===== */
@@ -95,7 +100,7 @@ const liveLink=t=>D.live[t]?`<p><span class="live">● بث مباشر الآن<
 const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} تقييم)`:'لا يوجد تقييم بعد'};
 
 function home(u){const can=u.role!=='student';
-return`${can?`<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="post-new.html">+ منشور جديد</a></div>`:''}
+return`${typeof annBanner==='function'?annBanner(u):''}${can?`<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="post-new.html">+ منشور جديد</a></div>`:''}
 ${[...D.posts].reverse().map(p=>{const w=user(p.by)||{name:'حساب محذوف'};return`<div class="card"><div class="row between"><div class="row">${av(w)}<div><h3>${esc(w.name)}</h3><span class="mute">${new Date(p.at).toLocaleString('ar-EG')}</span></div></div>${u.role==='admin'||p.by===u.id?`<button class="d" data-a="delPost" data-id="${p.id}">حذف</button>`:''}</div><p>${esc(p.text)}</p></div>`}).join('')||'<p class="mute">لا توجد منشورات.</p>'}`}
 
 /* فورم المنشور في صفحة لوحده */

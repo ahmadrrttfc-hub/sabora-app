@@ -3,7 +3,8 @@ function adminHome(u){
   return `<div class="grid">${sumCard('admin-students.html','الطلاب',by('student').length)}
 ${sumCard('admin-teachers.html','المدرسون',by('teacher').length)}
 ${sumCard('admin-stats.html','الاشتراكات',D.subs.length,'عدد الاشتراكات النشطة')}
-${sumCard('admin-staff.html','الأدمنة',by('staff').length,'حسابات بصلاحيات من الإدارة')}</div>` + home(u);
+${sumCard('admin-staff.html','الأدمنة',by('staff').length,'حسابات بصلاحيات من الإدارة')}
+${sumCard('admin-announcements.html','الإعلانات',(D.ann||[]).filter(a=>typeof annLive==='function'?annLive(a):a.active!==false).length,'بانر ظاهر دلوقتي للطلاب/المدرسين/الكل')}</div>` + home(u);
 }
 
 

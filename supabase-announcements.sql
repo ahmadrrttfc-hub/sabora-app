@@ -71,9 +71,9 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+-- البكت عام، فالقراءة بتحصل من اللينك العام (public URL) ومش محتاجة سياسة SELECT.
+-- سياسة SELECT واسعة على storage.objects بتخلي أي عميل يقدر يسرد كل الملفات، فمش بنعملها.
 drop policy if exists ann_img_read on storage.objects;
-create policy ann_img_read on storage.objects for select to authenticated
-  using (bucket_id = 'announcements');
 
 drop policy if exists ann_img_add on storage.objects;
 create policy ann_img_add on storage.objects for insert to authenticated

@@ -1118,3 +1118,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
   html[data-theme="dark"] header nav a:hover:not(.on),html[data-theme="dark"] header nav button:hover:not(.on){
     background:none;color:var(--ink-2)}
 }
+
+/* ===== إصلاح أزرار المشغل اللي في نص الفيديو =====
+   القاعدة العامة button:active:not(:disabled){transform:translateY(1px)} كانت بتستبدل
+   transform الزرار وقت الضغط، فالزرار بيقفز نص مقاسه (33px للـcplay و23px للـcskip)
+   والـmouseup بيقع على الفيديو، فالـclick بيضيع على .vbox — يعني زرار التشغيل ماكانش بيشتغل.
+   القاعدة دي بتحافظ على التوسيط وقت الضغط. */
+.vbox button.cplay:active:not(:disabled),
+.vbox button.cskip:active:not(:disabled){transform:translate(-50%,-50%)}

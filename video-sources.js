@@ -295,8 +295,10 @@ const VideoSources = (() => {
       };
       if (!vid) { toIframe(); return }
       bindNative(box, vid);
+      /* خطأ حقيقي في الملف → رسالة على طول. غير كده نستنى أطول (شبكة الموبايل بطيئة). */
+      vid.addEventListener('error', () => { if (!box.classList.contains('ready')) toIframe() });
       vid.src = vid.dataset.src;
-      setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 6000);
+      setTimeout(() => { if (!box.classList.contains('ready')) toIframe() }, 15000);
     });
   }
 

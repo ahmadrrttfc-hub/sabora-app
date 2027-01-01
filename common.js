@@ -99,9 +99,80 @@ const vids=(t,opts)=>{opts=opts||{};let l=D.videos.filter(v=>v.t===t);
 const liveLink=t=>D.live[t]?`<p><span class="live">● بث مباشر الآن</span> <a href="https://meet.jit.si/${esc(D.live[t])}" target="_blank" rel="noopener">انضم للبث</a></p>`:'';
 const rtxt=t=>{const r=rate(t);return r.n?`${r.avg.toFixed(1)} من 5 (${r.n} تقييم)`:'لا يوجد تقييم بعد'};
 
-function home(u){const can=u.role!=='student';
-return`${typeof annBanner==='function'?annBanner(u):''}${can?`<div class="row" style="margin-bottom:var(--sp-4)"><a class="btn p" href="post-new.html">+ منشور جديد</a></div>`:''}
-${[...D.posts].reverse().map(p=>{const w=user(p.by)||{name:'حساب محذوف'};return`<div class="card"><div class="row between"><div class="row">${av(w)}<div><h3>${esc(w.name)}</h3><span class="mute">${new Date(p.at).toLocaleString('ar-EG')}</span></div></div>${u.role==='admin'||p.by===u.id?`<button class="d" data-a="delPost" data-id="${p.id}">حذف</button>`:''}</div><p>${esc(p.text)}</p></div>`}).join('')||'<p class="mute">لا توجد منشورات.</p>'}`}
+const fmtWhen=t=>{try{const d=new Date(t);return d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'})+'، '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+const svgi=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+
+/* الهيرو: عنوان الصفحة + الوصف + الإجراء الأساسي */
+function heroBlock(u){
+  const admin=u.role==='admin',teacher=u.role==='teacher';
+  const eyebrow=admin?'لوحة الإدارة':(teacher?'مساحة المدرس':'مساحة الطالب');
+  const sub=admin?'كل اللي بيوصل للمنصة من منشورات وإعلانات، في مكان واحد.'
+    :(teacher?'آخر الأخبار اللي وصلت من الإدارة.':'آخر الأخبار من الإدارة ومدرسينك.');
+  const act=admin
+    ?`<a class="btn btn-p" href="post-new.html">${svgi('plus')} منشور جديد</a><a class="btn btn-s" href="admin-stats.html">الإحصائيات</a>`
+    :(teacher
+      ?`<a class="btn btn-p" href="post-new.html">${svgi('plus')} منشور جديد</a><a class="btn btn-s" href="teacher-students.html">طلابي</a>`
+      :`<a class="btn btn-p" href="student-teachers.html">${svgi('users')} المدرسون</a><a class="btn btn-s" href="student-lessons.html">دروسي</a>`);
+  return `<section class="hero"><div><div class="eyebrow">${eyebrow}</div><h1 class="page-title">الصفحة العامة</h1><div class="sub">${sub}</div></div><div class="hero-act">${act}</div></section>`}
+
+/* لوحة الأرقام (الإدارة) */
+function statsPanel(){
+  const t=[['cap','الطلاب',by('student').length,'admin-students.html'],
+    ['users','المدرسون',by('teacher').length,'admin-teachers.html'],
+    ['stats','الاشتراكات',D.subs.length,'admin-stats.html'],
+    ['user','الأدمنة',by('staff').length,'admin-staff.html'],
+    ['list','الإعلانات',(D.ann||[]).filter(a=>typeof annLive==='function'?annLive(a):a.active!==false).length,'admin-announcements.html']];
+  return `<div class="panel">${t.map(([i,l,n,h])=>`<a class="tile" href="${h}"><div class="k">${svgi(i)}${l}</div><div class="v">${n}</div><div class="a">افتح القائمة ←</div></a>`).join('')}</div>`}
+
+/* الفيد */
+function feedHTML(u){
+  const l=[...D.posts].reverse();
+  if(!l.length) return '<p class="mute">لا توجد منشورات.</p>';
+  return l.map(p=>{const w=user(p.by)||{name:'حساب محذوف',role:'admin'};
+    const isT=w.role==='teacher',canDel=u.role==='admin'||p.by===u.id;
+    return `<article class="post">
+  <div class="post-h"><span class="av${isT?' warm':''}">${esc((w.name||'').replace('أ. ','')[0]||'?')}</span>
+    <div><div class="nm">${esc(w.name)}${isT?' <span class="chip n">مدرس</span>':''}</div><div class="tm">${fmtWhen(p.at)}</div></div></div>
+  <p>${esc(p.text)}</p>
+  <div class="post-f"><span class="meta">${u.role==='student'?'منشور عام':'ظاهر للطلاب والمدرسين'}</span>${canDel?`<button class="del" data-a="delPost" data-id="${p.id}">حذف</button>`:''}</div>
+</article>`}).join('')}
+
+/* العمود الجانبي */
+function qlinks(u){
+  const admin=u.role==='admin',teacher=u.role==='teacher';
+  return admin
+    ?[['stats','الإحصائيات','admin-stats.html'],['list','قوائم المدرسين','admin-teacher-lists.html'],['users','المدرسون','admin-teachers.html'],['cap','الطلاب','admin-students.html'],['exams','الامتحانات','admin-exams.html']]
+    :(teacher
+      ?[['users','طلابي','teacher-students.html'],['video','فيديوهاتي','teacher-videos.html'],['board','السبورة','teacher-board.html'],['exams','الامتحانات','teacher-exams.html']]
+      :[['book','دروسي','student-lessons.html'],['users','المدرسون','student-teachers.html'],['exams','الامتحانات','student-exams.html'],['user','صفحتي','student-profile.html']])}
+function railHTML(u){
+  const admin=u.role==='admin',teacher=u.role==='teacher';
+  const links=qlinks(u);
+  const arw=`<svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+  const quick=`<div class="r-card"><div class="r-title">روابط سريعة</div>${links.map(([i,l,h])=>`<a class="r-link" href="${h}">${svgi(i)}<span>${l}</span>${arw}</a>`).join('')}</div>`;
+  const extra=admin
+    ?`<div class="r-card"><div class="r-title">الإعلانات</div><div class="empty"><span class="ring">${svgi('bell')}</span><p><b>مفيش إعلان شغال</b>البانر بيظهر للطلاب والمدرسين أول ما تنشر إعلان.</p></div><a class="mini-btn" href="admin-announcement-new.html">اعمل إعلان</a></div>`
+    :(teacher
+      ?`<div class="r-card"><div class="r-title">البث المباشر</div><div class="empty"><span class="ring">${svgi('live')}</span><p><b>مفيش بث دلوقتي</b>لما تفتح بث، اللينك هيظهر لطلابك.</p></div></div>`
+      :`<div class="r-card"><div class="r-title">البث المباشر</div><div class="empty"><span class="ring">${svgi('live')}</span><p><b>مفيش بث دلوقتي</b>لما مدرسك يفتح بث، اللينك هيظهر هنا.</p></div></div>`);
+  return `<aside class="rail">${quick}${extra}</aside>`}
+
+function home(u){
+  const posts=D.posts.length;
+  const q=qlinks(u);
+  const crumb=u.role==='admin'?'الإدارة':(u.role==='teacher'?'المدرس':'الطالب');
+  const cnt=posts===1?'منشور واحد':posts===2?'منشورين':posts.toLocaleString('ar-EG')+' منشورات';
+  return `<div class="hs">
+<div class="top"><div class="crumb"><span>${crumb}</span> / <b>الصفحة العامة</b></div>
+  <div class="top-act"><button class="ico" data-a="update" title="تحديث"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.refresh}</svg></button>
+  <a class="ico" href="settings.html" title="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.gear}</svg></a></div></div>
+<div class="wrap">
+  ${heroBlock(u)}
+  ${u.role==='admin'?statsPanel():''}
+  <div class="quick${q.length===4?' q4':''}">${q.map(([i,l,h])=>`<a class="q" href="${h}">${svgi(i)}<span>${l}</span></a>`).join('')}</div>
+  <div class="sec-h"><h2>المنشورات</h2><span>${cnt}</span></div>
+  <div class="feed">${feedHTML(u)}</div>
+</div></div>`}
 
 /* فورم المنشور في صفحة لوحده */
 const postForm=()=>`<div class="card"><h2>منشور جديد</h2><form onsubmit="return false"><div class="field wide"><label for="post">نص المنشور</label><textarea id="post" placeholder="اكتب الخبر أو الإعلان"></textarea></div><div class="row"><button class="p" data-a="post">نشر</button><a class="back" href="#" onclick="history.back();return false">إلغاء</a></div></form></div>`;
@@ -122,7 +193,11 @@ stats:'<path d="M5 20v-6"/><path d="M12 20V6"/><path d="M19 20v-9"/><path d="M3 
 list:'<path d="M8.5 6h12"/><path d="M8.5 12h12"/><path d="M8.5 18h12"/><circle cx="4.5" cy="6" r="1.1"/><circle cx="4.5" cy="12" r="1.1"/><circle cx="4.5" cy="18" r="1.1"/>',
 cap:'<path d="M12 4 2.5 8.5 12 13l9.5-4.5z"/><path d="M6.5 10.8V16c0 1.6 2.5 2.9 5.5 2.9s5.5-1.3 5.5-2.9v-5.2"/>',
 book:'<path d="M12 6.6C10.4 5.2 8.4 4.5 6 4.5H3.5v13H6c2.4 0 4.4.7 6 2 1.6-1.3 3.6-2 6-2h2.5v-13H18c-2.4 0-4.4.7-6 2.1z"/><path d="M12 6.6v12.9"/>',
-user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/>'
+user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/>',
+plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/>',
+out:'<path d="M15 17l5-5-5-5"/><path d="M20 12H9"/><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/>'
 };
 const NAVS={
   admin:[['admin.html','الصفحة العامة','home'],['admin-stats.html','الإحصائيات','stats'],['admin-teacher-lists.html','قوائم المدرسين','list'],['admin-teachers.html','المدرسون','users'],['admin-students.html','الطلاب','cap'],['admin-staff.html','الأدمنة','user'],['admin-exams.html','الامتحانات','exams']],
@@ -130,8 +205,23 @@ const NAVS={
   student:[['student.html','الصفحة العامة','home'],['student-teachers.html','المدرسون','users'],['student-lessons.html','دروسي','book'],['student-exams.html','الامتحانات','exams'],['student-profile.html','صفحتي','user']],
   staff:[['staff.html','مدرسيني','users'],['staff-videos.html','الفيديوهات','video'],['staff-exams.html','الامتحانات','exams']]
 };
+/* مجموعات السايدبار (زي الموكاب المعتمد) — الترتيب نفسه ترتيب NAVS */
+const NAVG={
+  admin:['الرئيسية','الرئيسية','الحسابات','الحسابات','الحسابات','الحسابات','التعليم'],
+  teacher:['الرئيسية','الرئيسية','المحتوى','المحتوى','التعليم'],
+  student:['الرئيسية','الرئيسية','دراستي','دراستي',''],
+  staff:['الرئيسية','التعليم','التعليم']
+};
 let curRole='',curPage='';
-function navHTML(page){const l=NAVS[curRole]||[];return `<nav>${l.map(([h,n,i])=>`<a href="${h}" class="${h===page?'on':''}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]||''}</svg></a>`).join('')}</nav>`}
+function navHTML(page){
+  const l=NAVS[curRole]||[];
+  const g=NAVG[curRole]||[];
+  const ic=i=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]||''}</svg>`;
+  const restFrom=l.length<=5?l.length:4, inRest=l.slice(restFrom).some(([h])=>h===page);
+  const items=l.map(([h,n,i],k)=>`${g[k]&&g[k]!==g[k-1]?`<div class="grp">${g[k]}</div>`:''}<a href="${h}" class="${h===page?'on':''}${k>=restFrom?' nav-rest':''}" title="${n}" aria-label="${n}">${ic(i)}<span class="navlbl">${n}</span></a>`).join('');
+  const more=l.length>restFrom?`<button class="navmore${inRest?' on':''}" data-a="navmore" title="المزيد" aria-label="المزيد"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="navlbl">المزيد</span></button>`:'';
+  const sheet=l.length>restFrom?`<div class="sheet" id="sheet" hidden><div class="sheet-in"><div class="sheet-h"><span>كل الصفحات</span><button class="sheet-x" data-a="navmore" aria-label="إغلاق">×</button></div>${l.slice(restFrom).map(([h,n,i])=>`<a class="sheet-link${h===page?' on':''}" href="${h}">${ic(i)}<span>${n}</span></a>`).join('')}</div></div>`:'';
+  return `<nav id="nav">${items}${more}</nav>${sheet}`}
 /* كارت ملخص بيفتح صفحة القايمة */
 const sumCard=(href,label,val,note)=>`<a class="card sum" href="${href}"><div class="num">${val}</div><div>${label}</div>${note?`<div class="mute">${note}</div>`:''}<span class="sum-more">افتح القايمة ←</span></a>`;
 
@@ -215,14 +305,19 @@ async function mount(role,opts){
   let painted=false;
   const refresh=async()=>{await load();render()};
   const render=()=>{const u=user(me);if(!u)return;
-    $('who').innerHTML=`${av(u)}<span>${esc(u.name)}</span><button data-a="update" class="theme-btn" title="تحديث المنصة لأحدث نسخة" aria-label="تحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V9H15"/></svg></button><a class="theme-btn" href="settings.html" title="الإعدادات" aria-label="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></a><button data-a="out">خروج</button>`;
+    const RL={admin:'أدمن',teacher:'مدرس',student:'طالب',staff:'مدرس'};
+    $('who').innerHTML=`${av(u)}<div class="who-id"><div class="nm2">${esc(u.name)}</div><div class="rl">${RL[u.role]||'عضو'}</div></div><button data-a="update" class="theme-btn m-only" title="تحديث المنصة" aria-label="تحديث"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.refresh}</svg></button><a class="theme-btn m-only" href="settings.html" title="الإعدادات" aria-label="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.gear}</svg></a><button class="out" data-a="out" title="خروج" aria-label="خروج"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.out}</svg></button>`;
     const bar=opts.title?`<div class="pagebar"><a class="back" href="${opts.back||PAGE[role]}">رجوع →</a><h2>${esc(opts.title)}</h2></div>`:'';
-    $('app').innerHTML=navHTML(curPage)+bar+opts.view(u);
+    let hn=document.getElementById('hdrnav');
+    if(!hn){const hd=document.querySelector('header');hn=document.createElement('div');hn.id='hdrnav';hd.insertBefore(hn,$('who'))}
+    hn.innerHTML=navHTML(curPage);
+    $('app').innerHTML=bar+opts.view(u);
     if(!painted){painted=true;$('app').classList.add('first');try{performance.mark('hessa-content')}catch(e){}}
     if(typeof VideoSources!=='undefined')VideoSources.mount();
     opts.after&&opts.after(u,refresh)};
   render.refresh=refresh;
-  const all={out:logout,update:()=>updateMenu(document.querySelector('[data-a="update"]')),...(opts.actions||{})};
+  const all={out:logout,navmore:()=>{const sh=$('sheet');if(sh)sh.hidden=!sh.hidden},
+    update:()=>updateMenu(document.querySelector('[data-a="update"]')),...(opts.actions||{})};
   bindActions(all,render);
 
   let session=null;

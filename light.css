@@ -1,23 +1,19 @@
-
-/* ===== الثيم الفاتح: طبقة فوق المتغيرات بس ===== */
-:root[data-theme="light"]{
-  --bg:#f4f7f6; --surface:#ffffff; --surface-2:#eef3f1; --line:#dbe4e0; --line-strong:#c8d5cf;
-  --ink:#0f1d18; --ink-2:#3d5049; --ink-3:#6b7d76; --gold:#a86b00; --danger:#c0392b; --danger-soft:#fdeceb;
-  --brand-soft:#e6f7f0; --brand-ring:rgba(34,201,138,.25);
-  --shadow-sm:0 1px 2px rgba(16,32,26,.08);
-  --shadow:0 1px 2px rgba(16,32,26,.06), 0 18px 36px -24px rgba(16,32,26,.35);
+/* ===== الثيم الفاتح (الافتراضي) — لوحة نور ===== */
+:root[data-theme="light"],:root:not([data-theme]){
+  --brand:#0A5C43; --brand-strong:#084C38; --brand-soft:#E9F6EF; --brand-ring:rgba(10,92,67,.16);
+  --brand-line:#CDEADB;
+  --bg:#F6F7F3; --surface:#FFFFFF; --surface-2:#F1F3EF;
+  --line:#E6E9E4; --line-strong:#D7DDD8;
+  --ink:#0C1A14; --ink-2:#40514A; --ink-3:#7B8A83;
+  --gold:#96743A; --danger:#A2483A; --danger-soft:#FBF0ED;
+  --warn-soft:#FBF1E4; --warn-ink:#8A6425; --warn-line:#F0E1CB;
+  --shadow-sm:0 1px 2px rgba(12,26,20,.05);
+  --shadow:0 1px 2px rgba(12,26,20,.04), 0 18px 34px -26px rgba(12,26,20,.40);
   color-scheme:light;
 }
 html[data-theme="light"] body{background:var(--bg);color:var(--ink)}
-html[data-theme="light"] header{background:rgba(255,255,255,.86);border-bottom:1px solid var(--line)}
-html[data-theme="light"] h1.brand{color:var(--ink)}
-html[data-theme="light"] nav{background:rgba(255,255,255,.95);border-color:var(--line)}
-html[data-theme="light"] .card{background:var(--surface);border-color:var(--line)}
-html[data-theme="light"] input,html[data-theme="light"] textarea,html[data-theme="light"] select{background:#fff;color:var(--ink);border-color:var(--line-strong)}
-html[data-theme="light"] .av{background:var(--surface-2);color:var(--brand-strong)}
-html[data-theme="light"] #toast{background:#0f1d18;color:#fff}
-html[data-theme="light"] .skel-card{background:var(--surface-2)}
-html[data-theme="light"] table tr{background:var(--surface)}
-:root[data-theme="light"] .brand-logo{display:none}
-:root[data-theme="light"] h1.brand::before{content:"";display:block;width:81px;height:38px;flex:none;background:url("logo-lockup-glow-light.svg?v=2") no-repeat center/contain}
-@media (max-width:700px){:root[data-theme="light"] h1.brand::before{width:72px;height:34px}}
+html[data-theme="light"] #toast{background:var(--ink);color:#fff}
+html[data-theme="light"] .skel-card{background:var(--surface)}
+
+/* الشعار في الوضع الفاتح */
+html[data-theme="light"] .brand-logo{content:url("logo-lockup-glow-light.svg?v=4")}

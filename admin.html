@@ -25,7 +25,7 @@
 <script src="video-sources.js?v=20261228-9"></script>
 <script src="admin-pages.js?v=20270101-1"></script>
 <script>
-mount('admin',{page:'admin.html',view:adminHome,actions:postActions,okMsg:{post:'تم النشر'}});
+mount('admin',{page:'admin.html',view:adminHome,actions:{...postActions,...annActions},okMsg:{post:'تم النشر'}});
 </script>
 </body>
 </html>

@@ -30,7 +30,7 @@
 <script src="video-sources.js?v=20261228-9"></script>
 <script src="teacher-pages.js?v=20261228-9"></script>
 <script>
-mount('teacher',{page:'teacher.html',view:home,actions:postActions,okMsg:{post:'تم النشر'}});
+mount('teacher',{page:'teacher.html',view:home,actions:{...postActions,...annActions},okMsg:{post:'تم النشر'}});
 </script>
 </body>
 </html>

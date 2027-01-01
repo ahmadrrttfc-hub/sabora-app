@@ -15,14 +15,20 @@
 <script src="settings.js?v=2"></script>
 <style>
 /* ===================================================================
-   صفحة الدخول — كارت واحد في نص الصفحة (موك-أب 01-login).
-   مفيش شل تطبيق، مفيش سايدبار، مفيش شريط لوجو ثابت.
+   صفحة الدخول — لayout خاص بيها، مش شل التطبيق.
+   مفيش سايدبار ومفيش شريط لوجو ثابت. مطابقة لموك-أب 01-login.
    =================================================================== */
 
 /* 1) إلغاء شل المنصة على الصفحة دي بس */
 body.authpage header{display:none!important}
+body.authpage main.auth-split{
+  margin:0 auto!important;width:100%;max-width:1140px;flex:1 1 auto;
+  padding:34px 28px 26px;display:grid;align-content:center;
+  grid-template-columns:minmax(360px,412px) minmax(0,1fr);
+  gap:38px;align-items:center;
+}
 
-/* 2) الخلفية: نفس توهج المنصة + شبكة النقط */
+/* 2) الخلفية: توهج أخضر + شبكة نقط */
 body.authpage{
   min-height:100vh;display:flex;flex-direction:column;
   background:
@@ -48,22 +54,18 @@ html[data-theme="light"] body.authpage::before{
   background-image:radial-gradient(circle, rgba(13,107,82,.17) 1px, transparent 1.6px);
 }
 
-/* 3) كارت واحد في النص */
-body.authpage main.auth-split{
-  margin:0 auto!important;width:100%;max-width:430px;flex:1 1 auto;
-  padding:32px 18px 26px;display:flex;flex-direction:column;justify-content:center;
-  position:relative;z-index:1;
-}
-.auth-split .form-col{display:flex;flex-direction:column;gap:22px;min-width:0;width:100%}
+/* 3) العمودين */
+.auth-split .hero-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.auth-split .form-col{display:flex;flex-direction:column;gap:16px;min-width:0}
 
-/* 4) اللوجو + الاسم + السطر */
-.brand-block{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
-.brand-lockup{height:64px;width:auto;display:block;
+/* 4) بلوك اللوجو فوق الكارت */
+.brand-block{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.brand-lockup{height:64px;width:auto;display:block;margin:0 auto;
   filter:drop-shadow(0 12px 26px rgba(56,225,162,.22))}
 
 /* 5) الكارت والحقول */
 .auth-split .auth-card{padding:22px 22px;border-radius:20px}
-.auth-split .auth-card h2{margin:0 0 4px;font-size:20px;font-weight:800;color:var(--ink)}
+.auth-split .auth-card h2{margin:0 0 4px;font-size:21px;font-weight:800;color:var(--ink)}
 .auth-split .auth-card .mute{margin:0 0 16px;display:block}
 .auth-split .auth-card .stack{gap:14px}
 .iw{position:relative;display:block}
@@ -81,15 +83,37 @@ body.authpage main.auth-split{
 .auth-split .btn-ghost{min-height:48px;border-radius:14px;font-weight:700}
 .auth-split .divider{margin:16px 0}
 
-/* 6) الفوتر: سطر واحد */
+/* 6) الصورة + المميزات جنب الكارت (ديسكتوب) */
+.auth-split .auth-hero{margin:0;padding:14px 14px 12px;border-radius:22px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0)),var(--surface);
+  border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.auth-split .auth-hero .hero-art{width:100%;height:auto;max-height:none}
+.auth-split .auth-hero .hero-msg{margin:6px 0}
+.auth-split .auth-hero .hero-actions{gap:8px;justify-content:center}
+body.authpage .auth-split .panel{display:block;align-items:stretch;padding:16px 16px 14px;border-radius:18px;width:100%;margin:0}
+body.authpage .auth-split .panel h3{margin:0 0 12px;font-size:12px;font-weight:800;color:var(--ink-3)}
+.auth-split .points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0;width:100%}
+.auth-split .points li{display:flex;gap:9px;align-items:flex-start;min-width:0;overflow-wrap:anywhere}
+.auth-split .points b{display:block;font-size:13px;color:var(--ink);line-height:1.5}
+.auth-split .points span span{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.6}
+
+/* 7) الفوتر: سطر واحد */
 body.authpage .site-foot{margin-top:auto;border-top:1px solid var(--line);
   padding:14px 24px 16px;display:flex;justify-content:center;align-items:center;
-  font-size:12.5px;color:var(--ink-3);text-align:center;position:relative;z-index:1}
+  font-size:12.5px;color:var(--ink-3);text-align:center}
 
-/* 7) الموبايل */
-@media (max-width:600px){
-  body.authpage main.auth-split{padding:24px 14px 20px;max-width:100%}
+/* 8) الموبايل: لوجو في النص، الكارت، وبعدين الصورة */
+@media (max-width:999px){
+  body.authpage main.auth-split{display:flex;flex-direction:column;gap:18px;
+    max-width:520px;padding:22px 16px 18px}
+  .auth-split .form-col{order:1;width:100%}
+  .auth-split .hero-col{order:2;width:100%}
+  .auth-split .points{grid-template-columns:1fr;gap:11px}
+  .auth-split .auth-hero .hero-art{max-height:300px}
   .brand-lockup{height:56px}
+}
+@media (max-width:600px){
+  body.authpage main.auth-split{padding:18px 14px 16px}
   .auth-split .auth-card{padding:20px 16px}
 }
 </style>
@@ -129,6 +153,58 @@ body.authpage .site-foot{margin-top:auto;border-top:1px solid var(--line);
       <a class="btn-ghost btn-block" href="signup.html">إنشاء حساب</a>
     </section>
   </div>
+  <div class="hero-col">
+    <section class="auth-hero" id="authHero" aria-label="شكل توضيحي: مدرس بيشرح على السبورة وطالب بيذاكر على اللابتوب">
+<svg class="hero-art" viewBox="0 0 600 450" role="img" aria-label="مدرس بيشرح على الشاشة وطالب بيذاكر على اللابتوب">
+      <path class="blob" d="M120 90C220 0 330 90 450 70s140 110 80 200-70 140-230 120S40 330 80 250 50 150 120 90Z"/>
+      <rect class="bezel" x="240" y="50" width="320" height="220" rx="14"/>
+      <rect class="board" x="250" y="82" width="300" height="150" fill="var(--brand)"/>
+      <g class="leds"><circle cx="265" cy="66" r="5"/><circle cx="282" cy="66" r="5"/><circle cx="299" cy="66" r="5"/></g>
+      <path class="chalk draw" d="M270 180V105M270 180h110M272 175q35 0 55-35t45-40"/>
+      <path class="chalk draw" d="M275 205h90M275 218h60"/>
+      <path class="ink" fill="#3f5d57" d="M420 232q0-70 55-70t55 70Z"/>
+      <circle class="skin" cx="475" cy="135" r="28"/>
+      <path class="hair" d="M445 160q-10-60 32-60t30 62l-10-35q-20 12-42 6Z"/>
+      <path class="line" fill="none" d="M466 147q9 7 18 0M432 185l-40-30"/>
+      <circle class="face" cx="466" cy="134" r="2"/><circle class="face" cx="485" cy="134" r="2"/>
+      <path class="chalk" d="M265 252h270"/>
+      <circle class="dot" cx="270" cy="252" r="6"/>
+      <path class="hand" d="M105 320 75 230q-6-22 8-22t18 25l30 70Z"/>
+      <path class="ink" fill="#f4b740" d="M90 390q0-110 80-110t85 110Z"/>
+      <circle class="skin" cx="172" cy="240" r="42"/>
+      <path class="hair" d="M128 245q-8-60 45-58t45 42q-30 2-52-20-8 24-38 36Z"/>
+      <circle class="face" cx="164" cy="244" r="3"/><circle class="face" cx="192" cy="244" r="3"/>
+      <path class="line" fill="none" d="M167 261q12 9 24 0"/>
+      <path class="laptop" fill="#77c3b4" d="M250 385l30-90h115l-30 90Z"/>
+      <circle class="key" cx="322" cy="340" r="11"/>
+      <path class="play" fill="var(--brand)" d="M318 334l11 6-11 6Z"/>
+      <rect class="floor" x="50" y="388" width="480" height="20" rx="6"/>
+      <path class="ink" fill="var(--brand)" d="M440 388v-18h70v18ZM448 370v-16h60v16Z"/>
+    </svg>
+      <p class="hero-msg" id="heroMsg" aria-live="polite">دوس على «ابدأ الحصة» وشوف الشرح</p>
+      <div class="hero-actions">
+        <button type="button" class="hbtn on" id="heroPlay">ابدأ الحصة</button>
+        <button type="button" class="hbtn" id="heroAsk">ارفع إيدك</button>
+      </div>
+    </section>
+    <aside class="panel" aria-label="مميزات المنصة">
+      <h3>إيه اللي هتلاقيه جوه حصة</h3>
+      <ul class="points">
+        <li>
+          <span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10.5 22 7v10l-6-3.5"/></svg></span>
+          <span><b>دروس بالفيديو</b><span>شرح مسجّل تراجعه وقت ما تحب</span></span>
+        </li>
+        <li>
+          <span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6v3H9z"/><path d="M15 4.5h2.5A1.5 1.5 0 0 1 19 6v14a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V6a1.5 1.5 0 0 1 1.5-1.5H9"/><path d="m8.5 14 2.5 2.5 4.5-5"/></svg></span>
+          <span><b>امتحانات ودرجات</b><span>امتحن أونلاين وشوف نتيجتك على طول</span></span>
+        </li>
+        <li>
+          <span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/><path d="m16.5 5.5 1.8 1.8 3-3"/></svg></span>
+          <span><b>متابعة من المدرس</b><span>مدرسك بيشوف تقدمك ويوجّهك</span></span>
+        </li>
+      </ul>
+    </aside>
+  </div>
 </main>
 <footer class="site-foot">منصة حصة — الدروس والامتحانات</footer>
 <div id="toast" role="status"></div>
@@ -145,7 +221,18 @@ $('lf').onsubmit=async e=>{e.preventDefault();showErr('');
   catch(x){showErr('تعذر الدخول: '+x.message);b.disabled=false;b.textContent=t}};
 sb.auth.getSession().then(({data:{session}})=>{if(session)goHome(session.user.id).catch(()=>{})});
 </script>
-
+<script>
+(function(){
+  var s=document.getElementById('authHero');if(!s)return;
+  var m=document.getElementById('heroMsg'),p=document.getElementById('heroPlay'),a=document.getElementById('heroAsk');
+  p.addEventListener('click',function(){var on=s.classList.toggle('on');
+    p.textContent=on?'امسح السبورة':'ابدأ الحصة';
+    m.textContent=on?'الشرح شغال على السبورة':'السبورة اتمسحت';});
+  a.addEventListener('click',function(){var up=s.classList.toggle('up');
+    a.textContent=up?'نزّل إيدك':'ارفع إيدك';
+    m.textContent=up?'سؤالك وصل للمدرس':'تمام، كمّل الحصة';});
+})();
+</script>
 <script>
 (function(){var b=document.getElementById('eyeBtn'),p=document.getElementById('pass');if(!b||!p)return;
 b.addEventListener('click',function(){var show=p.type==='password';p.type=show?'text':'password';
